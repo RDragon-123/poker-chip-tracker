@@ -60,7 +60,7 @@ header .row{justify-content:space-between}
     <label for="hName">Your name<input id="hName" maxlength="24" required></label></div>
     <button class="go" id="bEnter">Join</button>
   </form>
-  <p class="soft" style="font-size:14px">No account needed. Anyone with the code can join. Names and chip counts pass through a public relay, so use nicknames.</p>
+  <p class="soft" style="font-size:14px">No account needed. Anyone with the code can join. Names and chip counts are scrambled with the room code and sent through public relays.</p>
   <section id="past"><h2>Your rooms</h2><ul id="nights"></ul></section>
 </main>
 
@@ -200,10 +200,8 @@ dialog :focus-visible{outline-color:var(--felt)}
 </div></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
-<script>window.mqtt||document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"><\/script>')</script>
-<script src="relay.js"></script>
-<script>
+<script type="module" src="relay.js"></script>
+<script type="module">
 {
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=v=>Number.isFinite(+v)?+v:0, f=n=>num(n).toLocaleString('en-US'), sg=n=>n>0?'+'+f(n):n<0?'−'+f(-n):'Even';
