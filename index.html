@@ -78,7 +78,7 @@ small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:
     </div>
     <div class="two">
       <label for="sChips">Starting chips each<input id="sChips" type="number" inputmode="numeric" min="1" step="1" value="1000" required></label>
-      <label for="sSb">Small blind<input id="sSb" type="number" inputmode="numeric" min="0" step="1" value="5"><small>Goes in by itself every hand.</small></label>
+      <label for="sSb">Small blind<input id="sSb" type="number" inputmode="numeric" min="0" step="1" value="5"><small>Goes in by itself every hand, and doubles on surprise bomb pots.</small></label>
       <label for="sBb">Big blind<input id="sBb" type="number" inputmode="numeric" min="0" step="1" value="10"><small>Set both to 0 for no blinds, or if you bet with real chips.</small></label>
       <label for="sMoney">What one starting stack is worth<input id="sMoney" type="number" inputmode="decimal" min="0" step="any"><small>Optional. Leave empty to play for chips only.</small></label>
       <label for="sCur">Currency or unit<input id="sCur" maxlength="8"><small>Optional, such as AED, points or snacks.</small></label>
@@ -91,6 +91,7 @@ small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:
 #game{display:grid;gap:26px}
 .table{background:var(--deep);border:14px solid var(--rail);border-radius:999px;min-height:250px;padding:22px 12%;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center}
 .table .n{font-size:clamp(44px,12vw,68px)}
+.table.boom{border-color:var(--hot)}#bomb{display:flex;align-items:center;gap:8px;font:700 24px/1 "Zilla Slab",Georgia,serif;color:var(--hot)}#bomb svg{width:28px}
 #stacks{display:flex;gap:7px;align-items:end;justify-content:center;min-height:48px}
 #stacks div{display:flex;flex-direction:column-reverse}
 #stacks i{display:block;width:38px;height:9px;margin-top:-1px;border-radius:5px;border:1px solid #0005;background:repeating-linear-gradient(90deg,var(--c) 0 7px,#fff8ec 7px 11px)}
@@ -113,6 +114,7 @@ li span:first-child{overflow-wrap:anywhere}li .n{font-size:19px;white-space:nowr
 </style>
 <main id="game" class="wrap" hidden>
   <section class="table" aria-label="Pot">
+    <p id="bomb" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="20" r="10" fill="currentColor"/><path d="M19 12l3-3c2-2 4-1 5 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 3v4M31 8l-3 2M23 4l2 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bomb pot</p>
     <div id="stacks" aria-hidden="true"></div>
     <div><p class="soft" id="potL">In the pot</p><p class="n" id="pot">0</p></div>
     <button class="go w" id="bWin">Give pot to winner</button>
@@ -165,6 +167,13 @@ dialog :focus-visible{outline-color:var(--felt)}
 .err{color:#a3001c;font-weight:600}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:#2b0b12;padding:12px 18px;border-radius:8px;font-weight:600;z-index:9}
 </style>
+<style>
+#flash{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:24px;background:var(--hot);color:#2b0b12;z-index:20;text-align:center;animation:flash .8s 3}
+#flash:not([hidden]){display:grid;place-content:center;justify-items:center;gap:14px}
+#flash svg{width:min(44vw,190px)}#flash strong{font:700 clamp(60px,19vw,130px)/.95 "Zilla Slab",Georgia,serif}#flash span{font-size:22px;font-weight:700}
+@keyframes flash{0%,100%{background:var(--hot);color:#2b0b12}50%{background:#530a1a;color:var(--hot)}}
+</style>
+<div id="flash" popover="manual" role="alert" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="20" r="10" fill="currentColor"/><path d="M19 12l3-3c2-2 4-1 5 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 3v4M31 8l-3 2M23 4l2 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><strong>Bomb pot</strong><span>Omaha, double board</span><span id="flashB"></span></div>
 <dialog id="dP" aria-labelledby="pName"><div class="g">
   <div class="head"><div><h2 id="pName"></h2><p class="soft" id="pHas"></p></div><button type="button" data-x>Close</button></div>
   <label for="amt">Chips<input id="amt" type="number" inputmode="numeric" min="0" step="1"></label>
@@ -191,6 +200,7 @@ dialog :focus-visible{outline-color:var(--felt)}
   <div class="head"><h2 id="bH">Blinds</h2><button type="button" data-x>Close</button></div>
   <div class="half"><label for="bSb">Small<input id="bSb" type="number" inputmode="numeric" min="0" step="1" required></label><label for="bBb">Big<input id="bBb" type="number" inputmode="numeric" min="0" step="1" required></label></div>
   <label for="bNext">Next dealer<select id="bNext"></select></label>
+  <label for="bBomb" style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="bBomb" style="width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--felt)">Surprise bomb pot every 4 to 6 hands</label>
   <p class="soft" id="bHint"></p><p class="err" id="bErr" role="alert" hidden></p>
   <button class="go" id="bSaveB">Save blinds</button>
 </form></dialog>
@@ -207,7 +217,7 @@ const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c
 const num=v=>Number.isFinite(+v)?+v:0, f=n=>num(n).toLocaleString('en-US'), sg=n=>n>0?'+'+f(n):n<0?'−'+f(-n):'Even';
 const C=[['#1c4fa3','#fff'],['#ffcf4a','#2b1500'],['#1b1b1f','#fff'],['#e2572b','#fff'],['#7a3fa0','#fff'],['#0d7f86','#fff'],['#d86a94','#2b0b12'],['#8a5a2b','#fff']];
 const DEN=[[500,'#7a3fa0'],[100,'#1b1b1f'],[25,'#1c4fa3'],[5,'#e2572b'],[1,'#d9b23a']];
-let db,games=[],gid=null,pend=null,evs=[],stop=null,canW=true,loaded=false,evOk=false,making=false,all=false,S=null,cur=null,own=null,me=null,skip=null,first=true,ren=null,tt;
+let db,games=[],gid=null,pend=null,evs=[],stop=null,canW=true,loaded=false,evOk=false,making=false,all=false,S=null,cur=null,own=null,me=null,skip=null,first=true,bombAt=null,ren=null,tt;
 
 const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)};
 const note=m=>{$('note').textContent=m||'';$('note').hidden=!m};
@@ -259,8 +269,10 @@ function nextDealer(T,g){
 function hand(T,g){
   const at=nextDealer(T,g),n=T.L.length;if(!blinds(g)||at<0)return null;
   const o=[...T.L.slice(at),...T.L.slice(0,at)].filter(inHand);if(o.length<2)return null;
-  const[s,b]=o.length===2?o:[o[1],o[2]];
-  return{k:'deal',t:Math.max(Date.now(),num(T.log.at(-1)?.t)+1),d:o[0].id,s:s.id,b:b.id,sv:Math.min(num(g.sb),s.stack),bv:Math.min(num(g.bb),b.stack)};
+  const[s,b]=o.length===2?o:[o[1],o[2]],no=T.deals+1,gap=()=>4+Math.floor(Math.random()*3);
+  /* nx is the hand the next bomb pot lands on. It is picked once and carried along, so undoing a hand can't dodge it. */
+  const due=g.nb?0:num(T.last?.nx)||no-1+gap(),bomb=due>0&&no>=due,m=bomb?2:1,x=g.nb?{}:{nx:bomb?no+gap():due,...(bomb&&{bomb:true})};
+  return{k:'deal',...x,t:Math.max(Date.now(),num(T.log.at(-1)?.t)+1),d:o[0].id,s:s.id,b:b.id,sv:Math.min(num(g.sb)*m,s.stack),bv:Math.min(num(g.bb)*m,b.stack)};
 }
 const deal=async(T,g)=>{const h=hand(T,g);return h&&await put(h,'deal-'+(T.deals+1))?h:null};
 function pay(L){
@@ -270,7 +282,7 @@ function pay(L){
 }
 const worth=n=>{const g=game();return g&&num(g.money)>0&&num(g.chips)>0?(n*g.money/g.chips).toLocaleString('en-US',{maximumFractionDigits:2})+(g.cur?' '+g.cur:''):''};
 const say=e=>{const n=i=>S.P[i]?.name??'Someone';
-  return e.k==='deal'?`${n(e.d)} deals. ${n(e.s)} posts ${f(e.sv)}, ${n(e.b)} posts ${f(e.bv)}`:e.k==='win'?Object.entries(e.w||{}).map(([i,v])=>n(i)+' won '+f(v)).join(', '):n(e.p)+(e.k==='bet'?' bet '+f(e.n):e.k==='buy'?' bought in for '+f(e.n):' recounted, '+sg(e.n))};
+  return e.k==='deal'?(e.bomb?'Bomb pot! ':'')+`${n(e.d)} deals. ${n(e.s)} posts ${f(e.sv)}, ${n(e.b)} posts ${f(e.bv)}`:e.k==='win'?Object.entries(e.w||{}).map(([i,v])=>n(i)+' won '+f(v)).join(', '):n(e.p)+(e.k==='bet'?' bet '+f(e.n):e.k==='buy'?' bought in for '+f(e.n):' recounted, '+sg(e.n))};
 const day=t=>new Date(num(t)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 
 function render(){
@@ -292,6 +304,9 @@ function render(){
   S=tally(evs);const{L,pot}=S,my=mine();
   seatUI(my,run);
   $('pot').textContent=f(pot);$('potL').textContent=(S.deals?'Hand '+S.deals+' · ':'')+'In the pot'+(worth(pot)&&pot?' · '+worth(pot):'');const ready=pot<=0&&blinds(g);$('bWin').textContent=ready?(hand(S,g)?'Deal next hand':'Two players need chips'):'Give pot to winner';$('bWin').disabled=ready?!hand(S,g):pot<=0;$('bBl').textContent=blinds(g)?`Blinds ${f(g.sb)}/${f(g.bb)}`:'Set blinds';
+  const bk=!lob&&!!S.last?.bomb;
+  $('bomb').hidden=!bk;$('pot').closest('.table').classList.toggle('boom',bk);if(bk)$('potL').textContent+=' · Omaha, double board';
+  if(bombAt!==null&&bombAt<S.deals&&bk)flash(S.last);bombAt=S.deals;
   $('cols').hidden=lob;
   if(lob){const k=L.filter(inHand).length;$('potL').textContent=k<2?'Share this code with your friends':k+' players are in';$('pot').textContent=g.code;$('bWin').textContent=k<2?'Waiting for players':'Start the game';$('bWin').disabled=k<2}
   let r=lob?0:Math.max(0,Math.floor(pot));
@@ -320,6 +335,10 @@ function seatUI(my,run){
   $('mIn').textContent=lobby()?(run?'You’re the host. Start when everyone is in.':'You’re in. Waiting for the host to start.'):my.out?'Away from the table':[l?.d===my.id&&'Dealer',l?.s===my.id&&'Small blind',l?.b===my.id&&'Big blind',my.put?f(my.put)+' in this hand':worth(my.stack)||'Nothing in yet'].filter(Boolean).join(' · ');
   $('mCall').hidden=o<=0;$('mCall').textContent=(o===my.stack?'All in, ':'Call ')+f(o);$('mBet').hidden=lobby();$('mBet').disabled=my.out||my.stack<=0;
 }
+let ft;
+function unflash(){clearTimeout(ft);const x=$('flash');try{x.hidePopover()}catch{}x.hidden=true}
+function flash(e){const x=$('flash');unflash();$('flashB').textContent=`Blinds doubled: ${f(e.sv)} and ${f(e.bv)}`;x.hidden=false;try{x.showPopover()}catch{}navigator.vibrate?.([200,100,200]);ft=setTimeout(unflash,3600)}
+$('flash').onclick=unflash;
 function head(){const p=S.P[cur];if(!p){$('dP').close();return}
   $('pName').textContent=p.name;$('pHas').textContent=f(p.stack)+' chips'+(worth(p.stack)?' · '+worth(p.stack):'');
   $('aBet').hidden=lobby();$('aBet').disabled=p.out||p.stack<=0;$('aOut').textContent=p.out?'Back to the table':'Leave table';const o=owes(p),run=isHost()&&canW;$('aUp').hidden=!run||S.L[0]===p;$('aHost').hidden=!run||!p.u||p.u===me;$('aCall').hidden=o<=0;$('aCall').textContent='Call '+f(o);$('aDel').hidden=p.played||!run;$('aFree').hidden=!run||!p.u||p.u===me}
@@ -329,7 +348,7 @@ const amt=min=>{const v=$('amt').value,n=+v;if(v===''||!Number.isInteger(n)||n<m
 let busy=false;const once=fn=>async e=>{e?.preventDefault?.();if(busy)return;busy=true;try{await fn(e)}finally{busy=false}};
 
 function open(id){
-  if(stop)stop();gid=id;evs=[];evOk=false;stop=null;if(!id)return;
+  if(stop)stop();gid=id;evs=[];evOk=false;bombAt=null;stop=null;if(!id)return;
   stop=evc().onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;evs=s.docs.map(d=>({...d.data(),id:d.id}));evOk=true;render();if(pend&&!s.metadata.fromCache&&canW){const n=pend;pend=null;if(!mine())takeName(n)}},()=>note('Lost the live connection. Reload the page to carry on.'));
 }
 const fromHash=()=>{const m=/^#room-([a-z]{5})$/i.exec(location.hash);return m?byCode(m[1]):null};
@@ -413,12 +432,12 @@ let wPot=0,wId='';
 const wb=()=>[...$('wList').querySelectorAll('[type=checkbox]')],wa=b=>b.closest('.w1').querySelector('[type=number]');
 const left=()=>{const on=wb().filter(b=>b.checked),s=on.reduce((a,b)=>a+num(wa(b).value),0),bad=on.some(b=>!Number.isInteger(+wa(b).value)||+wa(b).value<0),l=wPot-s;
   $('wLeft').textContent=!on.length?'Pick more than one to split it.':bad?'Use whole chips.':l<0?`That's ${f(-l)} more than the pot.`:l?`${f(l)} stays in the pot, for a side pot.`:'Pays out the whole pot.';$('bGive').disabled=!on.length||bad||l<0||s<=0};
-$('bBl').onclick=()=>{const g=game(),at=nextDealer(S,g);$('bSb').value=num(g.sb);$('bBb').value=num(g.bb);$('bErr').hidden=true;
+$('bBl').onclick=()=>{const g=game(),at=nextDealer(S,g);$('bSb').value=num(g.sb);$('bBb').value=num(g.bb);$('bBomb').checked=!g.nb;$('bErr').hidden=true;
   $('bNext').innerHTML=S.L.filter(p=>!p.out).map(p=>`<option value="${esc(p.id)}"${S.L[at]===p?' selected':''}>${esc(p.name)}</option>`).join('');
   $('bHint').textContent=S.pot>0||lobby()?'Changes start with the next hand. Use 0 and 0 to turn blinds off.':'Saving deals the next hand. Use 0 and 0 to turn blinds off.';$('dB').showModal()};
 $('fBl').addEventListener('submit',once(async()=>{const sb=+$('bSb').value,bb=+$('bBb').value;
   if(bb<sb){$('bErr').textContent='The big blind should be at least the small blind.';$('bErr').hidden=false;return}
-  const o={sb,bb,nd:$('bNext').value,ndAt:S.deals},T=S,g={...game(),...o};
+  const o={sb,bb,nb:!$('bBomb').checked,nd:$('bNext').value,ndAt:S.deals},T=S,g={...game(),...o};
   try{await db.doc('games/'+gid).update(o);$('dB').close();if(!lobby()&&T.pot<=0&&blinds(g)){const h=await deal(T,g);if(h)toast(say(h))}else toast(blinds(g)?`Blinds are ${f(sb)}/${f(bb)} from the next hand`:'Blinds are off')}catch(e){fail(e)}}));
 $('bWin').onclick=async()=>{
   if(lobby()){await once(async()=>{const T=S,g=game();try{await db.doc('games/'+gid).update({on:true});const h=await deal(T,g);toast(h?say(h):'Game on')}catch(e){fail(e)}})();return}
