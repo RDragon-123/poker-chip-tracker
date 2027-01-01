@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker chip tracker</title>
+<meta name="description" content="Create a room, share the code, and everyone plays their own poker chips from their phone.">
+<meta property="og:title" content="Poker chip tracker"><meta property="og:description" content="Join the table and play your chips from your phone.">
+<meta name="theme-color" content="#6b1024">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23fff8ec'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%231c4fa3' stroke-width='6' stroke-dasharray='8 4.57'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%231c4fa3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Zilla+Slab:wght@700&display=swap">
+<style>
+/* Red felt, dark rail, ivory type, one yellow chip as the accent. One palette in both themes. */
+:root{--felt:#6b1024;--deep:#530a1a;--rail:#26090f;--ink:#fff3e4;--soft:#f0c8c0;--hot:#ffcf4a;--line:#93354a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color-scheme:dark;background:var(--felt);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.n{font-family:"Zilla Slab",Rockwell,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,6vw,40px);overflow-wrap:anywhere}h2{font-size:25px}
+.n{font-variant-numeric:tabular-nums}
+p{margin:0}.soft{color:var(--soft)}
+.wrap{max-width:1120px;margin:auto;padding:20px max(4vw,16px)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:600 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 16px;border:0;border-radius:8px;background:var(--rail);color:var(--ink);cursor:pointer}
+button.go{background:var(--hot);color:#2b1500}button.flat{background:none;text-decoration:underline;text-underline-offset:4px;padding-inline:8px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:block;font-weight:600}
+input,textarea{display:block;width:100%;margin-top:6px;font:16px/1.4 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #a9596a;border-radius:8px;background:var(--rail);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header .row{justify-content:space-between}
+#note{margin-top:10px;padding:10px 14px;background:var(--rail);border-radius:8px}
+</style>
+<header class="wrap" style="padding-bottom:0">
+  <div class="row"><h1 id="title">Poker chip tracker</h1><div class="row" id="top" hidden><button id="bInv">Invite</button><button id="bLeave">Leave</button></div></div>
+  <p class="soft" id="sub">Finding your table…</p>
+  <p id="note" role="status" hidden></p>
+</header>
+
+<style>
+#home{display:grid;gap:26px}
+.oval{background:var(--deep);border:14px solid var(--rail);border-radius:999px;min-height:250px;padding:24px 12%;display:grid;justify-items:center;align-content:center;gap:14px;text-align:center}
+.fan{display:flex}.fan .chip{width:64px;height:64px;margin-inline:-7px}.fan .chip::before{width:42px;height:42px;font-size:22px}
+#fCode{background:var(--rail);border-radius:14px;padding:18px;display:grid;gap:14px}
+#hCode{font:700 28px/1.2 "Zilla Slab",Georgia,serif;letter-spacing:.2em;text-transform:uppercase;background:var(--felt)}#hName{background:var(--felt)}
+</style>
+<main id="home" class="wrap" hidden>
+  <section class="oval">
+    <div class="fan" aria-hidden="true"><span class="chip" data-i="5" style="--c:#1c4fa3;--t:#fff"></span><span class="chip" data-i="25" style="--c:#ffcf4a;--t:#2b1500"></span><span class="chip" data-i="100" style="--c:#1b1b1f;--t:#fff"></span></div>
+    <p>Start a table and get a code for your friends.</p>
+    <button class="go" id="bCreate">Create a room</button>
+  </section>
+  <form id="fCode" autocomplete="off">
+    <h2>Join a room</h2>
+    <div class="two"><label for="hCode">Room code<input id="hCode" maxlength="5" autocapitalize="characters" spellcheck="false" required></label>
+    <label for="hName">Your name<input id="hName" maxlength="24" required></label></div>
+    <button class="go" id="bEnter">Join</button>
+  </form>
+  <p class="soft" style="font-size:14px">No account needed. Anyone with the code can join. Names and chip counts pass through a public relay, so use nicknames.</p>
+  <section id="past"><h2>Your rooms</h2><ul id="nights"></ul></section>
+</main>
+
+<style>
+#setup form{display:grid;gap:18px;max-width:620px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px}
+small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:5px}
+</style>
+<main id="setup" class="wrap" hidden>
+  <form id="fSetup" autocomplete="off">
+    <h2>Create a room</h2>
+    <div class="two">
+      <label for="sHost">Your name<input id="sHost" maxlength="24" required><small>You’ll be the host. Friends add themselves when they join.</small></label>
+      <label for="sName">Room name<input id="sName" maxlength="40" value="Poker night"></label>
+    </div>
+    <div class="two">
+      <label for="sChips">Starting chips each<input id="sChips" type="number" inputmode="numeric" min="1" step="1" value="1000" required></label>
+      <label for="sSb">Small blind<input id="sSb" type="number" inputmode="numeric" min="0" step="1" value="5"><small>Goes in by itself every hand.</small></label>
+      <label for="sBb">Big blind<input id="sBb" type="number" inputmode="numeric" min="0" step="1" value="10"><small>Set both to 0 for no blinds, or if you bet with real chips.</small></label>
+      <label for="sMoney">What one starting stack is worth<input id="sMoney" type="number" inputmode="decimal" min="0" step="any"><small>Optional. Leave empty to play for chips only.</small></label>
+      <label for="sCur">Currency or unit<input id="sCur" maxlength="8"><small>Optional, such as AED, points or snacks.</small></label>
+    </div>
+    <div class="row"><button class="go" id="bStart">Create room</button><button type="button" class="flat" id="bBack">Back</button></div>
+  </form>
+</main>
+
+<style>
+#game{display:grid;gap:26px}
+.table{background:var(--deep);border:14px solid var(--rail);border-radius:999px;min-height:250px;padding:22px 12%;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center}
+.table .n{font-size:clamp(44px,12vw,68px)}
+#stacks{display:flex;gap:7px;align-items:end;justify-content:center;min-height:48px}
+#stacks div{display:flex;flex-direction:column-reverse}
+#stacks i{display:block;width:38px;height:9px;margin-top:-1px;border-radius:5px;border:1px solid #0005;background:repeating-linear-gradient(90deg,var(--c) 0 7px,#fff8ec 7px 11px)}
+#players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin-top:12px}
+.p{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:11px 14px;background:var(--deep);font-weight:400}
+.p:not(:disabled):hover{background:#430714}.p:disabled{opacity:1}
+.p b{display:block;font-size:18px;overflow-wrap:anywhere}.p .n{font-size:27px}.p>span:last-child{text-align:right}
+.p small{margin:0}.p em{display:inline-block;font:700 13px/1 Figtree,system-ui,sans-serif;padding:4px 8px;margin:3px 5px 3px 0;border-radius:99px;background:var(--hot);color:#2b1500}.p em.d{background:var(--ink)}.p.out{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.chip{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:repeating-conic-gradient(from -11deg,#fff8ec 0 22deg,var(--c) 22deg 60deg)}
+.chip::before{content:attr(data-i);width:32px;height:32px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font:700 17px/1 "Zilla Slab",Georgia,serif;box-shadow:0 0 0 2px #fff8ec}
+#join,#me{background:var(--rail);border-radius:14px;padding:18px}
+#join{display:grid;gap:14px}#seats button{background:var(--felt);font-size:18px}#fJoin{align-items:end}#fJoin label{flex:1 1 180px}#join .flat,#me .flat{justify-self:start;padding-inline:0}
+#me>div:first-child{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;margin-bottom:14px}#me b{font-size:20px;overflow-wrap:anywhere}#me .n{font-size:clamp(36px,10vw,48px)}
+#me .row button{flex:1 1 130px}#mMore{background:var(--felt)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px}
+ul{list-style:none;margin:10px 0;padding:0}li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+li span:first-child{overflow-wrap:anywhere}li .n{font-size:19px;white-space:nowrap}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px}
+#nights button{width:100%;text-align:left;background:none;padding:6px 0;display:flex;justify-content:space-between;gap:12px}
+</style>
+<main id="game" class="wrap" hidden>
+  <section class="table" aria-label="Pot">
+    <div id="stacks" aria-hidden="true"></div>
+    <div><p class="soft" id="potL">In the pot</p><p class="n" id="pot">0</p></div>
+    <button class="go w" id="bWin">Give pot to winner</button>
+  </section>
+  <section id="join" hidden>
+    <h2>Take a seat</h2><p class="soft" id="jHint">Your phone plays your chips.</p>
+    <div class="row" id="seats"></div>
+    <form id="fJoin" class="row" autocomplete="off"><label for="jName">Your name<input id="jName" maxlength="24" required></label><button class="go" id="bJoin">Take a seat</button></form>
+    <button class="flat" id="bWatch"></button>
+  </section>
+  <section id="me" aria-label="Your chips" hidden>
+    <div><span class="chip" id="mChip"></span><div><b id="mName"></b><p class="soft" id="mIn"></p></div><p class="n" id="mStack"></p></div>
+    <div class="row"><button class="go" id="mCall"></button><button class="go" id="mBet">Bet or raise</button><button id="mMore">Buy in or more</button></div>
+    <button class="flat" id="mSwitch">Not you? Switch seat</button>
+  </section>
+  <section>
+    <div class="head"><h2>Players</h2><div class="row"><button class="w" id="bBl">Blinds</button><button class="w" id="bAdd">Add player</button></div></div>
+    <p class="soft w">You’re the host. Tap anyone to play for them, such as a friend without a phone.</p>
+    <div id="players"></div>
+  </section>
+  <div class="cols" id="cols">
+    <section>
+      <div class="head"><h2>Settle up</h2><button id="bCopy">Copy results</button></div>
+      <p class="soft" id="bal"></p><ul id="settle"></ul>
+    </section>
+    <section>
+      <div class="head"><h2>What happened</h2><button id="bUndo">Undo last</button></div>
+      <ul id="log"></ul>
+      <button class="flat" id="bMore" hidden>Show everything</button>
+    </section>
+  </div>
+  <button class="flat w" id="bDel" style="justify-self:start">Close this room for good</button>
+</main>
+
+<style>
+dialog{width:min(440px,100%);max-width:100%;max-height:92%;margin:auto auto 0;border:0;border-radius:18px 18px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom));background:var(--ink);color:#2b0b12;color-scheme:light;overflow:auto}
+@media(min-width:600px){dialog{margin:auto;border-radius:18px}}
+dialog::backdrop{background:#1a0509b8}
+dialog form,dialog .g{display:grid;gap:14px}
+dialog .soft,dialog small{color:#74434c}
+dialog input,dialog select{background:#fff;color:#2b0b12;border:1px solid #9c6a72}dialog select{display:block;width:100%;margin-top:6px;min-height:44px;padding:10px 12px;border-radius:8px;font:16px/1.4 Figtree,system-ui,sans-serif}
+dialog button{background:#ecd6c6;color:#2b0b12}dialog button.go{background:var(--felt);color:var(--ink)}dialog button.flat{background:none}
+dialog :focus-visible{outline-color:var(--felt)}
+#amt{font-size:28px;font-weight:700;text-align:center}
+.q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.q button{padding-inline:4px}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.w1{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:center;margin-bottom:8px}
+.w1 label{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}.w1 input{margin:0}
+.w1 input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--felt)}
+.err{color:#a3001c;font-weight:600}
+#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:#2b0b12;padding:12px 18px;border-radius:8px;font-weight:600;z-index:9}
+</style>
+<dialog id="dP" aria-labelledby="pName"><div class="g">
+  <div class="head"><div><h2 id="pName"></h2><p class="soft" id="pHas"></p></div><button type="button" data-x>Close</button></div>
+  <label for="amt">Chips<input id="amt" type="number" inputmode="numeric" min="0" step="1"></label>
+  <div class="q" id="quick"></div>
+  <p class="err" id="pErr" role="alert" hidden></p>
+  <button class="go" id="aCall"></button>
+  <button class="go" id="aBet">Bet into the pot</button>
+  <div class="half"><button id="aBuy">Buy in for this</button><button id="aSet">Set stack to this</button></div>
+  <div class="row"><button class="flat" id="aOut"></button><button class="flat" id="aRen">Rename</button><button class="flat" id="aUp">Move up a seat</button><button class="flat" id="aHost">Make them host</button><button class="flat" id="aFree">Free their seat</button><button class="flat" id="aDel">Remove</button></div>
+</div></dialog>
+<dialog id="dW" aria-labelledby="wH"><form id="fWin">
+  <div class="head"><h2 id="wH">Who won?</h2><button type="button" data-x>Close</button></div>
+  <p class="soft" id="wP"></p><div id="wList"></div>
+  <p class="soft" id="wLeft" role="status"></p>
+  <button class="go" id="bGive">Pay out</button>
+</form></dialog>
+<dialog id="dN" aria-labelledby="nH"><form id="fName" autocomplete="off">
+  <div class="head"><h2 id="nH"></h2><button type="button" data-x>Close</button></div>
+  <label for="nName">Name<input id="nName" maxlength="24" required></label>
+  <label for="nChips" id="nCL">Starting chips<input id="nChips" type="number" inputmode="numeric" min="0" step="1"></label>
+  <button class="go" id="bSaveN">Save</button>
+</form></dialog>
+<dialog id="dB" aria-labelledby="bH"><form id="fBl" autocomplete="off">
+  <div class="head"><h2 id="bH">Blinds</h2><button type="button" data-x>Close</button></div>
+  <div class="half"><label for="bSb">Small<input id="bSb" type="number" inputmode="numeric" min="0" step="1" required></label><label for="bBb">Big<input id="bBb" type="number" inputmode="numeric" min="0" step="1" required></label></div>
+  <label for="bNext">Next dealer<select id="bNext"></select></label>
+  <p class="soft" id="bHint"></p><p class="err" id="bErr" role="alert" hidden></p>
+  <button class="go" id="bSaveB">Save blinds</button>
+</form></dialog>
+<dialog id="dD" aria-labelledby="dH"><div class="g">
+  <h2 id="dH">Close this room?</h2><p>Every stack, bet and result from it goes for everyone. This can't be undone.</p>
+  <div class="half"><button data-x>Keep it</button><button class="go" id="bDelY">Close room</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
+<script>window.mqtt||document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"><\/script>')</script>
+<script src="relay.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>Number.isFinite(+v)?+v:0, f=n=>num(n).toLocaleString('en-US'), sg=n=>n>0?'+'+f(n):n<0?'−'+f(-n):'Even';
+const C=[['#1c4fa3','#fff'],['#ffcf4a','#2b1500'],['#1b1b1f','#fff'],['#e2572b','#fff'],['#7a3fa0','#fff'],['#0d7f86','#fff'],['#d86a94','#2b0b12'],['#8a5a2b','#fff']];
+const DEN=[[500,'#7a3fa0'],[100,'#1b1b1f'],[25,'#1c4fa3'],[5,'#e2572b'],[1,'#d9b23a']];
+let db,games=[],gid=null,pend=null,evs=[],stop=null,canW=true,loaded=false,evOk=false,making=false,all=false,S=null,cur=null,own=null,me=null,skip=null,first=true,ren=null,tt;
+
+const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)};
+const note=m=>{$('note').textContent=m||'';$('note').hidden=!m};
+const fail=e=>{
+  if(e?.code==='invalid_argument'){canW=false;toast('That change was refused.')}
+  else toast(e?.code==='quota_exceeded'?'Storage is full. Close an old room first.':"That didn't save. Check your connection and try again.");
+  render()};
+const evc=()=>db.collection('games/'+gid+'/ev');
+/* Phones' clocks differ, so each record is stamped after everything this phone has already seen. */
+const now=()=>evs.reduce((a,e)=>Math.max(a,num(e.t)+1),Date.now());
+const put=async(o,id)=>{try{await(id?evc().doc(id):evc().doc()).set({t:now(),...o});return true}catch(e){fail(e);return false}};
+const game=()=>games.find(g=>g.id===gid);
+const isHost=()=>{const g=game();return !!g&&(g.host?g.host===me:own===true)}, lobby=()=>game()?.on===false;
+const LINK=location.origin+location.pathname;
+const mem=(k,v)=>{k+=new URLSearchParams(location.search).get('p')||'';try{if(v===undefined)return localStorage.getItem('chips-'+k);v===null?localStorage.removeItem('chips-'+k):localStorage.setItem('chips-'+k,v)}catch{return null}};
+let seen=[];try{seen=JSON.parse(mem('seen')||'[]')}catch{}
+const byCode=c=>games.find(g=>g.code&&g.code===String(c).trim().toUpperCase());
+
+/* Every action is its own record holding a change in chips, so two people acting at once never overwrite each other. */
+function tally(list){
+  const P={},log=[];let pot=0,hands=0,deals=0,last=null;
+  list.filter(e=>e.k==='join').sort((a,b)=>num(a.o??a.t)-num(b.o??b.t)||num(a.c)-num(b.c)).forEach(e=>P[e.id]={id:e.id,o:num(e.o??e.t),name:String(e.name??'Player').slice(0,24),c:Math.abs(Math.trunc(num(e.c)))%8,stack:0,buy:0,played:false,out:false,put:0,u:null});
+  for(const e of [...list].sort((a,b)=>num(a.t)-num(b.t))){
+    const p=P[e.p],n=num(e.n);
+    if(e.k==='win'){hands++;for(const[i,v]of Object.entries(e.w||{}))if(P[i]){P[i].stack+=num(v);P[i].played=true;pot-=num(v)}if(pot<=0)for(const i in P)P[i].put=0;log.push(e);continue}
+    if(e.k==='deal'){deals++;last=e;for(const i in P)P[i].put=0;if(P[e.d])P[e.d].played=true;
+      for(const[i,v]of[[e.s,num(e.sv)],[e.b,num(e.bv)]])if(P[i]){P[i].stack-=v;P[i].put+=v;P[i].played=true;pot+=v}
+      log.push(e);continue}
+    if(!p)continue;
+    if(e.k==='buy'){p.stack+=n;p.buy+=n;if(!e.s)log.push(e)}
+    else if(e.k==='bet'){p.stack-=n;p.put+=n;pot+=n;p.played=true;log.push(e)}
+    else if(e.k==='adj'){p.stack+=n;p.played=true;log.push(e)}
+    else if(e.k==='out')p.out=true;
+    else if(e.k==='seat')p.u=e.u;
+  }
+  return{P,L:Object.values(P),pot,hands,deals,last,log};
+}
+const mine=()=>S?.L.find(p=>p.u&&p.u===me);
+/* What it takes to match the most anyone has put in this hand. */
+const owes=p=>p.out?0:Math.min(p.stack,Math.max(0,...S.L.map(x=>x.put))-p.put);
+const blinds=g=>num(g?.sb)>0||num(g?.bb)>0, inHand=p=>!p.out&&p.stack>0;
+/* The next seat after the last dealer, skipping anyone who left or has no chips. */
+function nextDealer(T,g){
+  if(g.nd&&g.ndAt===T.deals&&T.P[g.nd]&&inHand(T.P[g.nd]))return T.L.indexOf(T.P[g.nd]);
+  const n=T.L.length,from=T.last?T.L.findIndex(p=>p.id===T.last.d):-1;
+  for(let i=1;i<=n;i++){const j=(from+i)%n;if(inHand(T.L[j]))return j}return -1;
+}
+/* Builds the next hand: dealer, small blind, big blind. With two players the dealer is the small blind. */
+function hand(T,g){
+  const at=nextDealer(T,g),n=T.L.length;if(!blinds(g)||at<0)return null;
+  const o=[...T.L.slice(at),...T.L.slice(0,at)].filter(inHand);if(o.length<2)return null;
+  const[s,b]=o.length===2?o:[o[1],o[2]];
+  return{k:'deal',t:Math.max(Date.now(),num(T.log.at(-1)?.t)+1),d:o[0].id,s:s.id,b:b.id,sv:Math.min(num(g.sb),s.stack),bv:Math.min(num(g.bb),b.stack)};
+}
+const deal=async(T,g)=>{const h=hand(T,g);return h&&await put(h,'deal-'+(T.deals+1))?h:null};
+function pay(L){
+  const o=L.map(p=>({n:p.name,v:p.stack-p.buy})),d=o.filter(x=>x.v<0).sort((a,b)=>a.v-b.v),w=o.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),r=[];
+  let i=0,j=0;while(i<d.length&&j<w.length){const v=Math.min(-d[i].v,w[j].v);r.push([d[i].n,w[j].n,v]);d[i].v+=v;w[j].v-=v;if(!d[i].v)i++;if(!w[j].v)j++}
+  return r;
+}
+const worth=n=>{const g=game();return g&&num(g.money)>0&&num(g.chips)>0?(n*g.money/g.chips).toLocaleString('en-US',{maximumFractionDigits:2})+(g.cur?' '+g.cur:''):''};
+const say=e=>{const n=i=>S.P[i]?.name??'Someone';
+  return e.k==='deal'?`${n(e.d)} deals. ${n(e.s)} posts ${f(e.sv)}, ${n(e.b)} posts ${f(e.bv)}`:e.k==='win'?Object.entries(e.w||{}).map(([i,v])=>n(i)+' won '+f(v)).join(', '):n(e.p)+(e.k==='bet'?' bet '+f(e.n):e.k==='buy'?' bought in for '+f(e.n):' recounted, '+sg(e.n))};
+const day=t=>new Date(num(t)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+
+function render(){
+  if(!loaded)return;
+  const g=game(),run=isHost()&&canW;
+  $('home').hidden=making||!!g;$('setup').hidden=!making;$('game').hidden=making||!g||!evOk;$('top').hidden=making||!g;
+  if(making||!g){
+    $('title').textContent='Poker chip tracker';
+    $('sub').textContent='One table, shared live on every phone.';
+    $('bCreate').disabled=!canW;
+    const list=games.filter(x=>x.host?x.host===me||seen.includes(x.id):own||seen.includes(x.id));$('past').hidden=!list.length;
+    $('nights').innerHTML=list.map(x=>`<li><button data-g="${esc(x.id)}"><span>${esc(x.name)}${x.code?' · '+esc(x.code):''}</span><span class="soft">${esc(day(x.at))}</span></button></li>`).join('');
+    return}
+  const lob=lobby();
+  $('title').textContent=String(g.name||'Poker night').slice(0,40);$('bInv').hidden=!g.code;
+  $('sub').textContent=(g.code?'Room '+g.code:day(g.at))+(lob&&!run?' · Waiting for the host to start':'');
+  if(!evOk)return;
+  document.querySelectorAll('.w').forEach(e=>e.hidden=!run);
+  S=tally(evs);const{L,pot}=S,my=mine();
+  seatUI(my,run);
+  $('pot').textContent=f(pot);$('potL').textContent=(S.deals?'Hand '+S.deals+' · ':'')+'In the pot'+(worth(pot)&&pot?' · '+worth(pot):'');const ready=pot<=0&&blinds(g);$('bWin').textContent=ready?(hand(S,g)?'Deal next hand':'Two players need chips'):'Give pot to winner';$('bWin').disabled=ready?!hand(S,g):pot<=0;$('bBl').textContent=blinds(g)?`Blinds ${f(g.sb)}/${f(g.bb)}`:'Set blinds';
+  $('cols').hidden=lob;
+  if(lob){const k=L.filter(inHand).length;$('potL').textContent=k<2?'Share this code with your friends':k+' players are in';$('pot').textContent=g.code;$('bWin').textContent=k<2?'Waiting for players':'Start the game';$('bWin').disabled=k<2}
+  let r=lob?0:Math.max(0,Math.floor(pot));
+  $('stacks').innerHTML=DEN.map(([d,c])=>{const k=Math.floor(r/d);r%=d;return k?`<div style="--c:${c}">${'<i></i>'.repeat(Math.min(k,9))}</div>`:''}).join('');
+  const fid=document.activeElement?.dataset?.p;
+  $('players').innerHTML=L.map(p=>{const net=p.stack-p.buy;return`<button class="p${p.out?' out':''}" data-p="${esc(p.id)}"${canW&&(run||p===my)?'':' disabled'}><span class="chip" data-i="${esc([...String(p.name)][0]?.toUpperCase())}" style="--c:${C[p.c][0]};--t:${C[p.c][1]}"></span><span><b>${esc(p.name)}${p===my?' (you)':''}</b>${S.last?(S.last.d===p.id?'<em class="d">Dealer</em>':'')+(S.last.s===p.id?'<em>Small blind</em>':'')+(S.last.b===p.id?'<em>Big blind</em>':''):''}<small>${p.out?'Left the table · ':p.u&&p!==my?'On their phone · ':''}In for ${f(p.buy)}</small></span><span><span class="n">${f(p.stack)}</span><small>${sg(net)}</small></span></button>`}).join('')||'<p class="soft">No players yet.</p>';
+  if(fid)[...$('players').children].find(b=>b.dataset.p===fid)?.focus();
+  const miss=L.reduce((a,p)=>a+p.buy-p.stack,0)-pot, pays=pay(L);
+  $('bal').textContent=miss?`The count is off by ${f(Math.abs(miss))}: ${miss>0?'chips are missing':'there are extra chips'}. Recount before paying.`:pot>0&&S.log.at(-1)?.k==='deal'?'Blinds are in for the next hand. Finished playing? Tap Undo last to hand them back first.':pot>0?'The pot is still live, so these will change.':pays.length?'If you stopped now:':'Everyone is even.';
+  $('settle').innerHTML=pays.map(([a,b,v])=>`<li><span>${esc(a)} pays ${esc(b)}</span><span class="n">${esc(worth(v)||f(v))}</span></li>`).join('');
+  const lg=[...S.log].reverse();
+  $('log').innerHTML=(all?lg:lg.slice(0,6)).map(e=>`<li><span>${esc(say(e))}</span><span class="soft">${new Date(num(e.t)).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></li>`).join('')||'<li class="soft">No bets yet.</li>';
+  $('bMore').hidden=lg.length<7;$('bMore').textContent=all?'Show less':'Show everything';$('bUndo').hidden=!canW||!(run||my&&lg[0]?.p===my.id);$('bUndo').disabled=!lg.length;
+  if($('dP').open)head();
+}
+function seatUI(my,run){
+  $('join').hidden=!canW||!!my||skip===gid;$('me').hidden=!canW||!my;
+  const fr=S.L.filter(p=>!p.out&&!p.u);$('seats').hidden=!fr.length;$('jHint').textContent=fr.length?'Pick your name if the host added you, or type it below.':'Your phone plays your chips.';
+  $('bWatch').textContent=run?"I'm only hosting":'Just watch';
+  const fs=document.activeElement?.dataset?.s;
+  $('seats').innerHTML=fr.map(p=>`<button type="button" data-s="${esc(p.id)}">${esc(p.name)}</button>`).join('');
+  if(fs)[...$('seats').children].find(b=>b.dataset.s===fs)?.focus();
+  if(!my)return;
+  const c=$('mChip'),l=S.last,o=owes(my);c.dataset.i=[...my.name][0]?.toUpperCase()||'';c.style.setProperty('--c',C[my.c][0]);c.style.setProperty('--t',C[my.c][1]);
+  $('mName').textContent=my.name;$('mStack').textContent=f(my.stack);
+  $('mIn').textContent=lobby()?(run?'You’re the host. Start when everyone is in.':'You’re in. Waiting for the host to start.'):my.out?'Away from the table':[l?.d===my.id&&'Dealer',l?.s===my.id&&'Small blind',l?.b===my.id&&'Big blind',my.put?f(my.put)+' in this hand':worth(my.stack)||'Nothing in yet'].filter(Boolean).join(' · ');
+  $('mCall').hidden=o<=0;$('mCall').textContent=(o===my.stack?'All in, ':'Call ')+f(o);$('mBet').hidden=lobby();$('mBet').disabled=my.out||my.stack<=0;
+}
+function head(){const p=S.P[cur];if(!p){$('dP').close();return}
+  $('pName').textContent=p.name;$('pHas').textContent=f(p.stack)+' chips'+(worth(p.stack)?' · '+worth(p.stack):'');
+  $('aBet').hidden=lobby();$('aBet').disabled=p.out||p.stack<=0;$('aOut').textContent=p.out?'Back to the table':'Leave table';const o=owes(p),run=isHost()&&canW;$('aUp').hidden=!run||S.L[0]===p;$('aHost').hidden=!run||!p.u||p.u===me;$('aCall').hidden=o<=0;$('aCall').textContent='Call '+f(o);$('aDel').hidden=p.played||!run;$('aFree').hidden=!run||!p.u||p.u===me}
+const perr=m=>{$('pErr').textContent=m||'';$('pErr').hidden=!m};
+const amt=min=>{const v=$('amt').value,n=+v;if(v===''||!Number.isInteger(n)||n<min){perr('Enter a whole number of chips.');return null}perr();return n};
+/* Blocks a double tap from saving twice. */
+let busy=false;const once=fn=>async e=>{e?.preventDefault?.();if(busy)return;busy=true;try{await fn(e)}finally{busy=false}};
+
+function open(id){
+  if(stop)stop();gid=id;evs=[];evOk=false;stop=null;if(!id)return;
+  stop=evc().onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;evs=s.docs.map(d=>({...d.data(),id:d.id}));evOk=true;render();if(pend&&!s.metadata.fromCache&&canW){const n=pend;pend=null;if(!mine())takeName(n)}},()=>note('Lost the live connection. Reload the page to carry on.'));
+}
+const fromHash=()=>{const m=/^#room-([a-z]{5})$/i.exec(location.hash);return m?byCode(m[1]):null};
+async function look(c,ok){
+  if(!/^[A-Z]{5}$/.test(c)){toast('Room codes have 5 letters.');return}
+  $('bEnter').disabled=true;$('bEnter').textContent='Finding the room…';
+  const f=byCode(c)||await rooms.find(c);$('bEnter').disabled=false;$('bEnter').textContent='Join';
+  if(f===null){toast("Can't connect right now. Check your internet and try again.");return}
+  if(!f){toast('No room with that code. Check it with the host.');return}
+  await new Promise(r=>setTimeout(r,60));ok?.();enter(c)}
+const hashCode=()=>/^#room-([a-z]{5})$/i.exec(location.hash)?.[1].toUpperCase();
+function enter(id){rooms.open(id);making=false;all=false;S=null;open(id);mem('room',id);seen=[id,...seen.filter(x=>x!==id)].slice(0,30);mem('seen',JSON.stringify(seen));
+  const c=game()?.code;if(c&&location.hash.toLowerCase()!=='#room-'+c.toLowerCase())location.hash='room-'+c.toLowerCase();
+  $('jName').value=mem('name')||'';render();scrollTo(0,0)}
+function leave(){open(null);S=null;pend=null;mem('room',null);document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(location.hash)location.hash='';render();scrollTo(0,0)}
+addEventListener('hashchange',()=>{const c=hashCode();if(c&&c!==gid)look(c)});
+async function boot(){
+  const slow=setTimeout(()=>note("Still can't reach the table. Check your connection."),10000);
+  const who=(async()=>{const u=await window.claude?.use?.('user');let id=null,o=false,w=null;
+    if(u)[id,o,w]=await Promise.all([u.id(),u.isOwner(),u.can('data.write')]);
+    if(!id){try{id=localStorage.getItem('chips-me')}catch{}if(!id){id='d-'+Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('chips-me',id)}catch{}}}
+    me=id;own=o;if(w===false)canW=false;try{skip=localStorage.getItem('chips-skip')}catch{}render()})();
+  who.catch(()=>{own=false;render()});
+  db=await window.claude?.use?.('db');
+  if(!db){clearTimeout(slow);$('sub').textContent='';note('This browser could not open the table. Reload to try again.');return}
+  db.collection('games').onSnapshot(s=>{
+    if(s.metadata.fromCache&&s.empty)return;
+    clearTimeout(slow);
+    games=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>num(b.at)-num(a.at));loaded=true;
+    if(gid&&!game()){leave();toast('This room was closed.')}
+    if(first&&!s.metadata.fromCache){first=false;const c=hashCode();$('hName').value=mem('name')||'';if(c&&!byCode(c)){$('hCode').value=c;look(c)}const g=c?byCode(c):games.find(x=>x.id===mem('room'));if(g&&!gid){enter(g.id);return}}
+    render();
+  },()=>{clearTimeout(slow);note('Lost the live connection. Reload the page to carry on.')});
+}
+
+$('fSetup').addEventListener('submit',once(async()=>{
+  const n=Math.floor(+$('sChips').value),sb=Math.floor(num($('sSb').value)),bb=Math.floor(num($('sBb').value)),name=$('sHost').value.trim();
+  if(!name)return;if(bb<sb){toast('The big blind should be at least the small blind.');return}
+  $('bStart').disabled=true;
+  try{
+    /* No vowels, so a code never spells a word. */
+    const A='BCDFGHJKLMNPQRSTVWXZ';let code;do{code=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('')}while(byCode(code));
+    const g=db.collection('games').doc(code),c=db.collection('games/'+g.id+'/ev'),r=c.doc(),t=Date.now();
+    await Promise.all([r.set({k:'join',t,name,c:0}),c.doc().set({k:'buy',t,p:r.id,n,s:1}),c.doc('seat-'+r.id).set({k:'seat',p:r.id,u:me,t})]);
+    const d={name:$('sName').value.trim()||'Poker night',at:t,code,host:me,on:false,chips:n,sb,bb,money:num($('sMoney').value),cur:$('sCur').value.trim()};
+    await g.set(d);mem('name',name);if(!games.some(x=>x.id===g.id))games=[{...d,id:g.id},...games];
+    $('fSetup').reset();enter(g.id);
+  }catch(e){fail(e)}
+  $('bStart').disabled=false;
+}));
+$('bCreate').onclick=()=>{if(!me){toast('Still connecting. Try again in a moment.');return}making=true;$('sHost').value=mem('name')||$('hName').value;render();scrollTo(0,0)};
+$('fCode').addEventListener('submit',e=>{e.preventDefault();const n=$('hName').value.trim();if(!n)return;
+  const c=$('hCode').value.trim().toUpperCase();mem('name',n);look(c,()=>{pend=n;$('hCode').value=''})});
+$('bLeave').onclick=leave;
+$('bInv').onclick=async()=>{const c=game().code,url=LINK+'#room-'+c.toLowerCase(),text='Join my poker room. Code: '+c;
+  if(navigator.share)try{await navigator.share({title:'Poker room '+c,text,url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);toast('Invite copied. Paste it to your friends.')}catch{toast('Tell your friends the code: '+c)}};
+/* Taps are kept on this phone while it is offline and sent once it reconnects. */
+let off;const relay=()=>{clearTimeout(off);if(rooms.live())note('');else off=setTimeout(()=>note('Not connected. Trying again… Your taps are saved on this phone until then.'),5000)};
+addEventListener('relay',relay);relay();
+$('bBack').onclick=()=>{making=false;render()};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+$('players').onclick=e=>{const b=e.target.closest('[data-p]');if(b&&canW)sheet(b.dataset.p)};
+const sheet=id=>{cur=id;perr();$('amt').value='';
+  const u=num(game().bb)||Math.max(1,Math.round(num(game().chips)/40));
+  $('quick').innerHTML=[u,u*2,u*4].map(v=>`<button type="button" data-q="${v}">+${f(v)}</button>`).join('')+'<button type="button" data-q="all">All in</button>';
+  head();$('dP').showModal()};
+$('quick').onclick=e=>{const q=e.target.dataset.q;if(!q)return;perr();$('amt').value=q==='all'?S.P[cur].stack:num($('amt').value)+ +q};
+$('aBet').onclick=once(async()=>{const n=amt(1),p=S.P[cur];if(n===null)return;if(n>p.stack){perr(`${p.name} only has ${f(p.stack)}.`);return}if(await put({k:'bet',p:cur,n})){$('dP').close();toast(`${p.name} bet ${f(n)}`)}});
+$('aBuy').onclick=once(async()=>{const n=amt(1),p=S.P[cur];if(n===null)return;if(await put({k:'buy',p:cur,n})){$('dP').close();toast(`${p.name} bought in for ${f(n)}`)}});
+$('aSet').onclick=once(async()=>{const n=amt(0),p=S.P[cur];if(n===null)return;if(n===p.stack||await put({k:'adj',p:cur,n:n-p.stack})){$('dP').close();toast(`${p.name} now has ${f(n)}`)}});
+$('aOut').onclick=once(async()=>{const p=S.P[cur];try{if(p.out)await evc().doc('out-'+cur).delete();else await evc().doc('out-'+cur).set({k:'out',p:cur,t:now()});$('dP').close()}catch(e){fail(e)}});
+$('aDel').onclick=once(async()=>{const id=cur,x=evs.filter(e=>e.id===id||e.p===id);try{$('dP').close();await Promise.all(x.map(e=>evc().doc(e.id).delete()))}catch(e){fail(e)}});
+const ask=(id)=>{ren=id;$('nH').textContent=id?'Rename player':'Add player';$('nName').value=id?S.P[id].name:'';$('nCL').hidden=!!id;$('nChips').value=game().chips;$('dN').showModal();$('nName').focus()};
+$('aRen').onclick=()=>{$('dP').close();ask(cur)};$('bAdd').onclick=()=>ask(null);
+$('fName').addEventListener('submit',once(async()=>{const name=$('nName').value.trim(),n=Math.floor(num($('nChips').value));if(!name)return;
+  try{if(ren)await evc().doc(ren).update({name});else{const r=evc().doc(),t=now();await r.set({k:'join',t,name,c:S.L.length});if(n>0)await evc().doc().set({k:'buy',t,p:r.id,n,s:1})}$('dN').close()}catch(e){fail(e)}}));
+
+let wPot=0,wId='';
+const wb=()=>[...$('wList').querySelectorAll('[type=checkbox]')],wa=b=>b.closest('.w1').querySelector('[type=number]');
+const left=()=>{const on=wb().filter(b=>b.checked),s=on.reduce((a,b)=>a+num(wa(b).value),0),bad=on.some(b=>!Number.isInteger(+wa(b).value)||+wa(b).value<0),l=wPot-s;
+  $('wLeft').textContent=!on.length?'Pick more than one to split it.':bad?'Use whole chips.':l<0?`That's ${f(-l)} more than the pot.`:l?`${f(l)} stays in the pot, for a side pot.`:'Pays out the whole pot.';$('bGive').disabled=!on.length||bad||l<0||s<=0};
+$('bBl').onclick=()=>{const g=game(),at=nextDealer(S,g);$('bSb').value=num(g.sb);$('bBb').value=num(g.bb);$('bErr').hidden=true;
+  $('bNext').innerHTML=S.L.filter(p=>!p.out).map(p=>`<option value="${esc(p.id)}"${S.L[at]===p?' selected':''}>${esc(p.name)}</option>`).join('');
+  $('bHint').textContent=S.pot>0||lobby()?'Changes start with the next hand. Use 0 and 0 to turn blinds off.':'Saving deals the next hand. Use 0 and 0 to turn blinds off.';$('dB').showModal()};
+$('fBl').addEventListener('submit',once(async()=>{const sb=+$('bSb').value,bb=+$('bBb').value;
+  if(bb<sb){$('bErr').textContent='The big blind should be at least the small blind.';$('bErr').hidden=false;return}
+  const o={sb,bb,nd:$('bNext').value,ndAt:S.deals},T=S,g={...game(),...o};
+  try{await db.doc('games/'+gid).update(o);$('dB').close();if(!lobby()&&T.pot<=0&&blinds(g)){const h=await deal(T,g);if(h)toast(say(h))}else toast(blinds(g)?`Blinds are ${f(sb)}/${f(bb)} from the next hand`:'Blinds are off')}catch(e){fail(e)}}));
+$('bWin').onclick=async()=>{
+  if(lobby()){await once(async()=>{const T=S,g=game();try{await db.doc('games/'+gid).update({on:true});const h=await deal(T,g);toast(h?say(h):'Game on')}catch(e){fail(e)}})();return}
+  if(S.pot<=0){await once(async()=>{const h=await deal(S,game());if(h)toast(say(h))})();return}
+  wPot=S.pot;wId='win-'+(S.hands+1);$('wP').textContent=f(wPot)+' in the pot';
+  $('wList').innerHTML=S.L.filter(p=>!p.out).map((p,i)=>`<div class="w1"><label for="wc${i}"><input type="checkbox" id="wc${i}" value="${esc(p.id)}">${esc(p.name)}</label><input type="number" id="wn${i}" inputmode="numeric" min="0" step="1" disabled aria-label="Chips for ${esc(p.name)}"></div>`).join('');left();$('dW').showModal()};
+$('wList').addEventListener('input',e=>{if(e.target.type==='checkbox'){const on=wb().filter(b=>b.checked),q=Math.floor(wPot/on.length);let o=wPot-q*on.length;wb().forEach(b=>{const a=wa(b);a.disabled=!b.checked;a.value=b.checked?q+(o-->0?1:0):''})}left()});
+$('fWin').addEventListener('submit',once(async()=>{
+  /* The record is named after the hand, so two people paying the same pot save one payout. */
+  if(S.pot!==wPot||'win-'+(S.hands+1)!==wId){$('dW').close();toast('The pot just changed. Check it and pay out again.');return}
+  const w={};wb().filter(b=>b.checked).forEach(b=>{const v=+wa(b).value;if(v>0)w[b.value]=v});
+  const e={k:'win',w,t:now()},T=tally([...evs.filter(x=>x.id!==wId),{...e,id:wId}]),g=game();
+  if(await put(e,wId)){$('dW').close();const who=Object.keys(w).map(i=>T.P[i]?.name).join(' and ')+' took the pot';
+    /* Pot empty: the hand is over, so the button moves and the next blinds go in. */
+    const h=T.pot===0?await deal(T,g):null;toast(h?`${who}. ${T.P[h.d].name} deals next.`:who)}}));
+const call=async id=>{const p=S.P[id],n=owes(p);if(n>0&&await put({k:'bet',p:id,n})){$('dP').close();toast(`${p.name} put in ${f(n)}`)}};
+$('aCall').onclick=once(()=>call(cur));$('mCall').onclick=once(()=>call(mine().id));
+$('mBet').onclick=()=>{sheet(mine().id);$('amt').focus()};$('mMore').onclick=()=>sheet(mine().id);
+/* A short lock on the seat, so two phones can't both take the same name. */
+async function sit(id){
+  const r=evc().doc('seat-'+id),a=await r.acquire({holder:me,ttlMs:4000});
+  const s=a.acquired?await r.get():null,u=s?.exists&&s.data().u;
+  if(!a.acquired||u&&u!==me){toast('Someone just took that seat.');return}
+  await r.set({k:'seat',p:id,u:me,t:now()});toast('You’re in. Good luck!');
+}
+$('seats').onclick=once(async e=>{const id=e.target.closest('[data-s]')?.dataset.s;if(id)try{await sit(id)}catch(x){fail(x)}});
+async function takeName(name){
+  const n=num(game().chips),same=S.L.find(p=>p.name.toLowerCase()===name.toLowerCase());mem('name',name);
+  try{if(same){if(same.u){toast('That name is taken. Add an initial.');return}await sit(same.id)}
+    else{const r=evc().doc(),t=now();await r.set({k:'join',t,name,c:S.L.length});await evc().doc().set({k:'buy',t,p:r.id,n,s:1});await sit(r.id)}
+  }catch(x){fail(x)}}
+$('fJoin').addEventListener('submit',once(async()=>{const name=$('jName').value.trim();if(name)await takeName(name)}));
+$('aUp').onclick=once(async()=>{const i=S.L.findIndex(p=>p.id===cur),a=S.L[i],b=S.L[i-1];if(!b)return;
+  try{await evc().doc(a.id).update({o:b.o===a.o?b.o-1:b.o});if(b.o!==a.o)await evc().doc(b.id).update({o:a.o});toast(a.name+' now sits before '+b.name)}catch(x){fail(x)}});
+$('aHost').onclick=once(async()=>{const p=S.P[cur];try{await db.doc('games/'+gid).update({host:p.u});$('dP').close();toast(p.name+' is now the host')}catch(x){fail(x)}});
+$('bWatch').onclick=()=>{skip=gid;try{localStorage.setItem('chips-skip',gid)}catch{}render()};
+const free=id=>evc().doc('seat-'+id).delete();
+$('mSwitch').onclick=once(async()=>{skip=null;try{await free(mine().id)}catch(x){fail(x)}});
+$('aFree').onclick=once(async()=>{try{await free(cur);$('dP').close();toast('Seat is free to pick again')}catch(x){fail(x)}});
+$('bUndo').onclick=once(async()=>{const e=S.log.at(-1);if(!e)return;const m=say(e);try{await evc().doc(e.id).delete();toast('Undone: '+m)}catch(x){fail(x)}});
+$('bMore').onclick=()=>{all=!all;render()};
+$('bCopy').onclick=async()=>{const g=game(),t=[g.name+', '+day(g.at),...[...S.L].sort((a,b)=>b.stack-b.buy-a.stack+a.buy).map(p=>{const v=p.stack-p.buy;return`${p.name}: ${f(p.stack)} (${sg(v)})`}),'',...pay(S.L).map(([a,b,v])=>`${a} pays ${b} ${worth(v)||f(v)+' chips'}`)].join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Results copied')}catch{toast("Couldn't copy here. Take a screenshot instead.")}};
+$('nights').onclick=e=>{const b=e.target.closest('[data-g]');if(b)enter(b.dataset.g)};
+$('bDel').onclick=()=>$('dD').showModal();
+$('bDelY').onclick=once(async()=>{const id=gid,ids=evs.map(e=>e.id),c=evc();$('dD').close();try{await db.doc('games/'+id).delete();for(let i=0;i<ids.length;i+=8)await Promise.all(ids.slice(i,i+8).map(x=>c.doc(x).delete()));toast('Room closed')}catch(e){fail(e)}});
+boot().catch(()=>note('Could not open the table. Reload to try again.'));
+}
+</script>
+
+</body>
+</html>
