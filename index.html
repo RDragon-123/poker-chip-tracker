@@ -79,7 +79,8 @@ small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:
     <div class="two">
       <label for="sChips">Starting chips each<input id="sChips" type="number" inputmode="numeric" min="1" step="1" value="1000" required></label>
       <label for="sSb">Small blind<input id="sSb" type="number" inputmode="numeric" min="0" step="1" value="5"><small>Goes in by itself every hand, and doubles on surprise bomb pots.</small></label>
-      <label for="sBb">Big blind<input id="sBb" type="number" inputmode="numeric" min="0" step="1" value="10"><small>Set both to 0 for no blinds, or if you bet with real chips.</small></label>
+      <label for="sBb">Big blind<input id="sBb" type="number" inputmode="numeric" min="0" step="1" value="10"><small>Set both to 0 if you bet with real chips and only want to track buy-ins.</small></label>
+      <label for="sTime">Seconds per turn<input id="sTime" type="number" inputmode="numeric" min="0" max="600" step="1" value="30"><small>Time runs out: check if possible, otherwise fold. 0 for no timer.</small></label>
       <label for="sMoney">What one starting stack is worth<input id="sMoney" type="number" inputmode="decimal" min="0" step="any"><small>Optional. Leave empty to play for chips only.</small></label>
       <label for="sCur">Currency or unit<input id="sCur" maxlength="8"><small>Optional, such as AED, points or snacks.</small></label>
     </div>
@@ -92,6 +93,9 @@ small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:
 .table{background:var(--deep);border:14px solid var(--rail);border-radius:999px;min-height:250px;padding:22px 12%;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center}
 .table .n{font-size:clamp(44px,12vw,68px)}
 .table.boom{border-color:var(--hot)}#bomb{display:flex;align-items:center;gap:8px;font:700 24px/1 "Zilla Slab",Georgia,serif;color:var(--hot)}#bomb svg{width:28px}
+#clock{display:grid;justify-items:center;gap:6px;width:100%}#turnT{font-weight:700;font-size:18px}.table #ckS{font-size:34px}#ckS.low{color:var(--hot)}
+.bar{width:min(100%,260px);height:8px;border-radius:4px;background:#0006;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--hot)}#clock .flat{min-height:44px}
+.p.on{box-shadow:inset 0 0 0 3px var(--hot)}.p.gone{opacity:.55}#me.on{box-shadow:0 0 0 3px var(--hot)}#mBar{width:100%;margin-bottom:12px}#mAct button{min-height:56px;font-size:18px}#mFold{background:var(--felt)}#mWait{margin-bottom:12px}
 #stacks{display:flex;gap:7px;align-items:end;justify-content:center;min-height:48px}
 #stacks div{display:flex;flex-direction:column-reverse}
 #stacks i{display:block;width:38px;height:9px;margin-top:-1px;border-radius:5px;border:1px solid #0005;background:repeating-linear-gradient(90deg,var(--c) 0 7px,#fff8ec 7px 11px)}
@@ -117,6 +121,7 @@ li span:first-child{overflow-wrap:anywhere}li .n{font-size:19px;white-space:nowr
     <p id="bomb" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="20" r="10" fill="currentColor"/><path d="M19 12l3-3c2-2 4-1 5 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 3v4M31 8l-3 2M23 4l2 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bomb pot</p>
     <div id="stacks" aria-hidden="true"></div>
     <div><p class="soft" id="potL">In the pot</p><p class="n" id="pot">0</p></div>
+    <div id="clock" hidden><p id="turnT"></p><p class="n" id="ckS"></p><div class="bar"><i id="ckB"></i></div><button class="flat w" id="bPause">Pause</button></div>
     <button class="go w" id="bWin">Give pot to winner</button>
   </section>
   <section id="join" hidden>
@@ -127,7 +132,9 @@ li span:first-child{overflow-wrap:anywhere}li .n{font-size:19px;white-space:nowr
   </section>
   <section id="me" aria-label="Your chips" hidden>
     <div><span class="chip" id="mChip"></span><div><b id="mName"></b><p class="soft" id="mIn"></p></div><p class="n" id="mStack"></p></div>
-    <div class="row"><button class="go" id="mCall"></button><button class="go" id="mBet">Bet or raise</button><button id="mMore">Buy in or more</button></div>
+    <div class="bar" id="mBar" hidden><i id="mB"></i></div><p id="mWait" class="soft" hidden></p>
+    <div class="row" id="mAct" hidden><button id="mFold">Fold</button><button class="go" id="mCall"></button><button class="go" id="mBet"></button></div>
+    <div class="row" style="margin-top:10px"><button id="mMore">Buy in or more</button></div>
     <button class="flat" id="mSwitch">Not you? Switch seat</button>
   </section>
   <section>
@@ -161,9 +168,7 @@ dialog :focus-visible{outline-color:var(--felt)}
 #amt{font-size:28px;font-weight:700;text-align:center}
 .q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.q button{padding-inline:4px}
 .half{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.w1{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:center;margin-bottom:8px}
-.w1 label{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}.w1 input{margin:0}
-.w1 input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--felt)}
+.sec{margin:0 0 16px}.sec p{font-weight:700;margin-bottom:8px}.sec button{min-height:48px}.sec button[aria-pressed=true]{background:var(--felt);color:var(--ink)}
 .err{color:#a3001c;font-weight:600}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:#2b0b12;padding:12px 18px;border-radius:8px;font-weight:600;z-index:9}
 </style>
@@ -173,15 +178,15 @@ dialog :focus-visible{outline-color:var(--felt)}
 #flash svg{width:min(44vw,190px)}#flash strong{font:700 clamp(60px,19vw,130px)/.95 "Zilla Slab",Georgia,serif}#flash span{font-size:22px;font-weight:700}
 @keyframes flash{0%,100%{background:var(--hot);color:#2b0b12}50%{background:#530a1a;color:var(--hot)}}
 </style>
-<div id="flash" popover="manual" role="alert" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="20" r="10" fill="currentColor"/><path d="M19 12l3-3c2-2 4-1 5 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 3v4M31 8l-3 2M23 4l2 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><strong>Bomb pot</strong><span>Omaha, double board</span><span id="flashB"></span></div>
+<div id="flash" popover="manual" role="alert" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="20" r="10" fill="currentColor"/><path d="M19 12l3-3c2-2 4-1 5 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M27 3v4M31 8l-3 2M23 4l2 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><strong>Bomb pot</strong><span>Pot-limit Omaha, double board</span><span id="flashB"></span></div>
 <dialog id="dP" aria-labelledby="pName"><div class="g">
   <div class="head"><div><h2 id="pName"></h2><p class="soft" id="pHas"></p></div><button type="button" data-x>Close</button></div>
-  <label for="amt">Chips<input id="amt" type="number" inputmode="numeric" min="0" step="1"></label>
-  <div class="q" id="quick"></div>
+  <div class="half" id="aTurn" style="grid-template-columns:repeat(3,1fr)"><button id="aFold">Fold</button><button class="go" id="aCall"></button><button class="go" id="aBet"></button></div>
+  <p class="soft" id="aBusy">They’re in this hand, so their chips are locked until it ends.</p>
+  <div class="g" id="aChips"><label for="amt">Chips<input id="amt" type="number" inputmode="numeric" min="0" step="1"></label>
+  <div class="q" id="quick" style="grid-template-columns:repeat(3,1fr)"></div>
   <p class="err" id="pErr" role="alert" hidden></p>
-  <button class="go" id="aCall"></button>
-  <button class="go" id="aBet">Bet into the pot</button>
-  <div class="half"><button id="aBuy">Buy in for this</button><button id="aSet">Set stack to this</button></div>
+  <div class="half"><button class="go" id="aBuy">Buy in for this</button><button id="aSet">Set stack to this</button></div></div>
   <div class="row"><button class="flat" id="aOut"></button><button class="flat" id="aRen">Rename</button><button class="flat" id="aUp">Move up a seat</button><button class="flat" id="aHost">Make them host</button><button class="flat" id="aFree">Free their seat</button><button class="flat" id="aDel">Remove</button></div>
 </div></dialog>
 <dialog id="dW" aria-labelledby="wH"><form id="fWin">
@@ -190,6 +195,14 @@ dialog :focus-visible{outline-color:var(--felt)}
   <p class="soft" id="wLeft" role="status"></p>
   <button class="go" id="bGive">Pay out</button>
 </form></dialog>
+<dialog id="dR" aria-labelledby="rH"><form id="fR" autocomplete="off">
+  <div class="head"><h2 id="rH"></h2><button type="button" data-x>Close</button></div>
+  <p class="soft" id="rHint"></p>
+  <label for="rAmt">Total for this round<input id="rAmt" type="number" inputmode="numeric" step="1" required style="font-size:28px;font-weight:700;text-align:center"></label>
+  <input id="rS" type="range" step="1" aria-label="Amount" style="padding:0;accent-color:var(--felt)">
+  <div class="q" id="rQ"></div><p class="err" id="rErr" role="alert" hidden></p>
+  <button class="go" id="bR"></button>
+</form></dialog>
 <dialog id="dN" aria-labelledby="nH"><form id="fName" autocomplete="off">
   <div class="head"><h2 id="nH"></h2><button type="button" data-x>Close</button></div>
   <label for="nName">Name<input id="nName" maxlength="24" required></label>
@@ -197,12 +210,13 @@ dialog :focus-visible{outline-color:var(--felt)}
   <button class="go" id="bSaveN">Save</button>
 </form></dialog>
 <dialog id="dB" aria-labelledby="bH"><form id="fBl" autocomplete="off">
-  <div class="head"><h2 id="bH">Blinds</h2><button type="button" data-x>Close</button></div>
+  <div class="head"><h2 id="bH">Blinds and timer</h2><button type="button" data-x>Close</button></div>
   <div class="half"><label for="bSb">Small<input id="bSb" type="number" inputmode="numeric" min="0" step="1" required></label><label for="bBb">Big<input id="bBb" type="number" inputmode="numeric" min="0" step="1" required></label></div>
+  <label for="bTime">Seconds per turn<input id="bTime" type="number" inputmode="numeric" min="0" max="600" step="1" required></label>
   <label for="bNext">Next dealer<select id="bNext"></select></label>
   <label for="bBomb" style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="bBomb" style="width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--felt)">Surprise bomb pot every 4 to 6 hands</label>
   <p class="soft" id="bHint"></p><p class="err" id="bErr" role="alert" hidden></p>
-  <button class="go" id="bSaveB">Save blinds</button>
+  <button class="go" id="bSaveB">Save</button>
 </form></dialog>
 <dialog id="dD" aria-labelledby="dH"><div class="g">
   <h2 id="dH">Close this room?</h2><p>Every stack, bet and result from it goes for everyone. This can't be undone.</p>
@@ -237,27 +251,84 @@ let seen=[];try{seen=JSON.parse(mem('seen')||'[]')}catch{}
 const byCode=c=>games.find(g=>g.code&&g.code===String(c).trim().toUpperCase());
 
 /* Every action is its own record holding a change in chips, so two people acting at once never overwrite each other. */
+/* ---- the betting rules ----
+   A hand is replayed from its list of actions. Anything out of turn or not allowed is ignored, on every phone. */
+const STREETS=['Preflop','Flop','Turn','River'];
+function newHand(e,P,L,pot){
+  let o=Array.isArray(e.o)?e.o.filter(i=>P[i]):null;
+  if(!o){const i=L.findIndex(p=>p.id===e.d);o=[...L.slice(i),...L.slice(0,i)].filter(p=>!p.out&&p.stack>0).map(p=>p.id)}
+  const bb=Math.max(1,num(e.bb)||Math.max(num(e.bv),num(e.sv)));
+  const H={o,P,pot,bb,pl:!!e.bomb,street:0,bet:{},tot:{},cur:bb,min:bb,fold:{},lock:{},need:[],turn:null,done:null,fresh:false,acts:[]};
+  for(const i of o){H.bet[i]=0;H.tot[i]=0}
+  for(const[i,v]of[[e.s,num(e.sv)],[e.b,num(e.bv)]])if(P[i])chipIn(H,i,v);
+  H.need=o.filter(i=>P[i].stack>0);move(H,e.b);return H}
+function chipIn(H,i,x){const n=Math.max(0,Math.min(x,H.P[i].stack));H.P[i].stack-=n;H.P[i].put+=n;H.P[i].played=true;H.bet[i]=(H.bet[i]||0)+n;H.tot[i]=(H.tot[i]||0)+n;H.pot+=n}
+const liveIn=H=>H.o.filter(i=>!H.fold[i]);
+/* What player i may do now. Raises are totals for the street ("raise to"). */
+function opts(H,i){
+  const p=H.P[i],b=H.bet[i],owe=Math.max(0,H.cur-b),call=Math.min(owe,p.stack),all=b+p.stack;
+  const max=H.pl?Math.min(all,H.cur+H.pot+owe):all,min=Math.min(max,H.cur+H.min);
+  const can=!H.lock[i]&&p.stack>owe&&max>H.cur&&liveIn(H).some(j=>j!==i&&H.P[j].stack>0);
+  return{call,min,max,can,all}}
+function play(H,code){
+  const m=/^(\d+)([fcr])(\d*)/.exec(code);if(!m||H.done)return null;
+  const i=H.o[+m[1]];if(!i||i!==H.turn)return null;
+  const q=opts(H,i),x=+m[3];let txt;
+  if(m[2]==='f'){H.fold[i]=true;txt='folds'}
+  else if(m[2]==='c'){chipIn(H,i,q.call);txt=q.call?'calls '+f(q.call):'checks'}
+  else{
+    if(!q.can||!m[3]||x<q.min||x>q.max||x<=H.cur)return null;
+    const up=x-H.cur;txt=(H.cur?'raises to ':'bets ')+f(x);chipIn(H,i,x-H.bet[i]);
+    if(up>=H.min){H.min=up;H.lock={}} // a short all-in doesn't let players who already acted raise again
+    H.cur=x;H.need=liveIn(H).filter(j=>j!==i&&H.P[j].stack>0)}
+  if(!H.P[i].stack&&m[2]!=='f')txt+=', all in';
+  H.lock[i]=true;H.need=H.need.filter(j=>j!==i);H.fresh=false;H.acts.push(code);move(H,i);return{p:i,txt}}
+/* Works out who is next, or moves to the next street, or ends the hand. */
+function move(H,from){
+  const live=liveIn(H);if(live.length<2)return finish(H,live.length&&H.o.length>1?'fold':'show');
+  const can=live.filter(i=>H.P[i].stack>0);H.need=H.need.filter(i=>can.includes(i));
+  if(can.length===1&&H.bet[can[0]]>=Math.max(0,...live.filter(i=>i!==can[0]).map(i=>H.bet[i])))H.need=[];
+  let at=H.o.indexOf(from);
+  if(!H.need.length){
+    if(H.street===3||can.length<2)return finish(H,'show');
+    H.street++;H.cur=0;H.min=H.bb;H.lock={};H.need=can;H.fresh=true;at=0;for(const i of H.o)H.bet[i]=0}
+  for(let k=1;k<=H.o.length;k++){const i=H.o[(at+k)%H.o.length];if(H.need.includes(i)){H.turn=i;return}}}
+function finish(H,why){
+  H.turn=null;H.done=why;
+  const r=H.o.map(i=>[H.tot[i],i]).sort((a,b)=>b[0]-a[0]),x=r.length>1?r[0][0]-r[1][0]:0,i=r[0]?.[1];
+  if(x>0&&!H.fold[i]){H.P[i].stack+=x;H.P[i].put-=x;H.tot[i]-=x;H.pot-=x}} // chips nobody matched go back
+/* Main pot and side pots, each with the players who can win it. */
+function sidePots(H){
+  const live=liveIn(H),out=[];let low=0,sum=0;
+  for(const v of[...new Set(live.map(i=>H.tot[i]))].sort((a,b)=>a-b)){
+    const n=H.o.reduce((a,i)=>a+Math.min(H.tot[i],v)-Math.min(H.tot[i],low),0),who=live.filter(i=>H.tot[i]>=v);low=v;
+    if(n>0){out.push({n,who});sum+=n}}
+  if(H.pot!==sum){if(out.length)out[out.length-1].n+=H.pot-sum;else if(H.pot>0)out.push({n:H.pot,who:live})}
+  return out}
+/* ---- end of the betting rules ---- */
 function tally(list){
-  const P={},log=[];let pot=0,hands=0,deals=0,last=null;
+  const P={},log=[];let pot=0,hands=0,deals=0,last=null,H=null;const acts={};for(const e of list)if(e.k==='acts')acts[num(e.h)]=e;
   list.filter(e=>e.k==='join').sort((a,b)=>num(a.o??a.t)-num(b.o??b.t)||num(a.c)-num(b.c)).forEach(e=>P[e.id]={id:e.id,o:num(e.o??e.t),name:String(e.name??'Player').slice(0,24),c:Math.abs(Math.trunc(num(e.c)))%8,stack:0,buy:0,played:false,out:false,put:0,u:null});
-  for(const e of [...list].sort((a,b)=>num(a.t)-num(b.t))){
+  for(const e of [...list].sort((a,b)=>num(a.t)-num(b.t)||(String(a.id)<String(b.id)?-1:1))){
     const p=P[e.p],n=num(e.n);
-    if(e.k==='win'){hands++;for(const[i,v]of Object.entries(e.w||{}))if(P[i]){P[i].stack+=num(v);P[i].played=true;pot-=num(v)}if(pot<=0)for(const i in P)P[i].put=0;log.push(e);continue}
+    if(e.k==='win'){hands++;for(const[i,v]of Object.entries(e.w||{}))if(P[i]){P[i].stack+=num(v);P[i].played=true;pot-=num(v)}if(pot<=0){H=null;for(const i in P)P[i].put=0}else if(H)H.pot=pot;log.push(e);continue}
     if(e.k==='deal'){deals++;last=e;for(const i in P)P[i].put=0;if(P[e.d])P[e.d].played=true;
-      for(const[i,v]of[[e.s,num(e.sv)],[e.b,num(e.bv)]])if(P[i]){P[i].stack-=v;P[i].put+=v;P[i].played=true;pot+=v}
-      log.push(e);continue}
+      log.push(e);H=newHand(e,P,Object.values(P),pot);
+      const A=acts[deals];let t=num(e.t);
+      if(A&&Array.isArray(A.a))for(const c of A.a.slice(0,400)){const x=play(H,String(c));if(!x)break;t=Math.min(Math.max(t,num(e.t)+num(String(c).split('@')[1])*1000),Math.max(num(A.t),num(e.t)));log.push({k:'act',t,...x})}
+      pot=H.pot;continue}
     if(!p)continue;
     if(e.k==='buy'){p.stack+=n;p.buy+=n;if(!e.s)log.push(e)}
-    else if(e.k==='bet'){p.stack-=n;p.put+=n;pot+=n;p.played=true;log.push(e)}
+    else if(e.k==='bet'){p.stack-=n;p.put+=n;pot+=n;p.played=true;log.push(e);if(H){H.pot=pot;H.tot[p.id]=num(H.tot[p.id])+n;H.turn=null;H.done='show'}}
     else if(e.k==='adj'){p.stack+=n;p.played=true;log.push(e)}
     else if(e.k==='out')p.out=true;
     else if(e.k==='seat')p.u=e.u;
   }
-  return{P,L:Object.values(P),pot,hands,deals,last,log};
+  return{P,L:Object.values(P),pot,hands,deals,last,H,log:log.sort((a,b)=>num(a.t)-num(b.t))};
 }
 const mine=()=>S?.L.find(p=>p.u&&p.u===me);
-/* What it takes to match the most anyone has put in this hand. */
-const owes=p=>p.out?0:Math.min(p.stack,Math.max(0,...S.L.map(x=>x.put))-p.put);
+/* Chips are locked while someone is still in a hand. */
+const locked=id=>!!S?.H&&S.H.o.includes(id)&&!S.H.fold[id];
 const blinds=g=>num(g?.sb)>0||num(g?.bb)>0, inHand=p=>!p.out&&p.stack>0;
 /* The next seat after the last dealer, skipping anyone who left or has no chips. */
 function nextDealer(T,g){
@@ -272,9 +343,9 @@ function hand(T,g){
   const[s,b]=o.length===2?o:[o[1],o[2]],no=T.deals+1,gap=()=>4+Math.floor(Math.random()*3);
   /* nx is the hand the next bomb pot lands on. It is picked once and carried along, so undoing a hand can't dodge it. */
   const due=g.nb?0:num(T.last?.nx)||no-1+gap(),bomb=due>0&&no>=due,m=bomb?2:1,x=g.nb?{}:{nx:bomb?no+gap():due,...(bomb&&{bomb:true})};
-  return{k:'deal',...x,t:Math.max(Date.now(),num(T.log.at(-1)?.t)+1),d:o[0].id,s:s.id,b:b.id,sv:Math.min(num(g.sb)*m,s.stack),bv:Math.min(num(g.bb)*m,b.stack)};
+  return{k:'deal',...x,o:o.map(p=>p.id),bb:Math.max(num(g.bb),num(g.sb))*m,t:Math.max(now(),num(T.log.at(-1)?.t)+1),d:o[0].id,s:s.id,b:b.id,sv:Math.min(num(g.sb)*m,s.stack),bv:Math.min(num(g.bb)*m,b.stack)};
 }
-const deal=async(T,g)=>{const h=hand(T,g);return h&&await put(h,'deal-'+(T.deals+1))?h:null};
+const deal=async(T,g)=>{const h=hand(T,g),old='acts-'+(T.deals+1);if(h&&evs.some(e=>e.id===old))try{await evc().doc(old).delete()}catch{}return h&&await put(h,'deal-'+(T.deals+1))?h:null};
 function pay(L){
   const o=L.map(p=>({n:p.name,v:p.stack-p.buy})),d=o.filter(x=>x.v<0).sort((a,b)=>a.v-b.v),w=o.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),r=[];
   let i=0,j=0;while(i<d.length&&j<w.length){const v=Math.min(-d[i].v,w[j].v);r.push([d[i].n,w[j].n,v]);d[i].v+=v;w[j].v-=v;if(!d[i].v)i++;if(!w[j].v)j++}
@@ -282,7 +353,7 @@ function pay(L){
 }
 const worth=n=>{const g=game();return g&&num(g.money)>0&&num(g.chips)>0?(n*g.money/g.chips).toLocaleString('en-US',{maximumFractionDigits:2})+(g.cur?' '+g.cur:''):''};
 const say=e=>{const n=i=>S.P[i]?.name??'Someone';
-  return e.k==='deal'?(e.bomb?'Bomb pot! ':'')+`${n(e.d)} deals. ${n(e.s)} posts ${f(e.sv)}, ${n(e.b)} posts ${f(e.bv)}`:e.k==='win'?Object.entries(e.w||{}).map(([i,v])=>n(i)+' won '+f(v)).join(', '):n(e.p)+(e.k==='bet'?' bet '+f(e.n):e.k==='buy'?' bought in for '+f(e.n):' recounted, '+sg(e.n))};
+  return e.k==='act'?n(e.p)+' '+e.txt:e.k==='deal'?(e.bomb?'Bomb pot! ':'')+`${n(e.d)} deals. ${n(e.s)} posts ${f(e.sv)}, ${n(e.b)} posts ${f(e.bv)}`:e.k==='win'?Object.entries(e.w||{}).map(([i,v])=>n(i)+' won '+f(v)).join(', '):n(e.p)+(e.k==='bet'?' bet '+f(e.n):e.k==='buy'?' bought in for '+f(e.n):' recounted, '+sg(e.n))};
 const day=t=>new Date(num(t)).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 
 function render(){
@@ -303,24 +374,28 @@ function render(){
   document.querySelectorAll('.w').forEach(e=>e.hidden=!run);
   S=tally(evs);const{L,pot}=S,my=mine();
   seatUI(my,run);
-  $('pot').textContent=f(pot);$('potL').textContent=(S.deals?'Hand '+S.deals+' · ':'')+'In the pot'+(worth(pot)&&pot?' · '+worth(pot):'');const ready=pot<=0&&blinds(g);$('bWin').textContent=ready?(hand(S,g)?'Deal next hand':'Two players need chips'):'Give pot to winner';$('bWin').disabled=ready?!hand(S,g):pot<=0;$('bBl').textContent=blinds(g)?`Blinds ${f(g.sb)}/${f(g.bb)}`:'Set blinds';
+  $('pot').textContent=f(pot);const H=S.H,real=!blinds(g);$('potL').textContent=(S.deals&&!real?'Hand '+S.deals+' · ':'')+(H&&!H.done?STREETS[H.street]:real&&pot<=0?'Playing with real chips':'In the pot')+(worth(pot)&&pot?' · '+worth(pot):'');
+  const ready=pot<=0&&!real;$('bWin').textContent=ready?(hand(S,g)?'Deal next hand':'Two players need chips'):H?.done==='fold'?'Give pot to '+S.P[liveIn(H)[0]].name:H&&S.last.bomb?'Pick the winners':'Pick the winner';$('bWin').disabled=ready?!hand(S,g):pot<=0;if(!lob)$('bWin').hidden=!run||!!H&&!H.done||real&&pot<=0;
+  if($('dR').open&&H?.turn!==rFor)$('dR').close();
+  $('bBl').textContent=blinds(g)?`Blinds ${f(g.sb)}/${f(g.bb)}`:'Set blinds';
   const bk=!lob&&!!S.last?.bomb;
-  $('bomb').hidden=!bk;$('pot').closest('.table').classList.toggle('boom',bk);if(bk)$('potL').textContent+=' · Omaha, double board';
+  $('bomb').hidden=!bk;$('pot').closest('.table').classList.toggle('boom',bk);if(bk)$('potL').textContent+=' · Pot-limit Omaha, double board';
   if(bombAt!==null&&bombAt<S.deals&&bk)flash(S.last);bombAt=S.deals;
   $('cols').hidden=lob;
-  if(lob){const k=L.filter(inHand).length;$('potL').textContent=k<2?'Share this code with your friends':k+' players are in';$('pot').textContent=g.code;$('bWin').textContent=k<2?'Waiting for players':'Start the game';$('bWin').disabled=k<2}
+  if(lob){$('bWin').hidden=!run;const k=L.filter(inHand).length;$('potL').textContent=k<2?'Share this code with your friends':k+' players are in';$('pot').textContent=g.code;$('bWin').textContent=k<2?'Waiting for players':'Start the game';$('bWin').disabled=k<2}
   let r=lob?0:Math.max(0,Math.floor(pot));
   $('stacks').innerHTML=DEN.map(([d,c])=>{const k=Math.floor(r/d);r%=d;return k?`<div style="--c:${c}">${'<i></i>'.repeat(Math.min(k,9))}</div>`:''}).join('');
   const fid=document.activeElement?.dataset?.p;
-  $('players').innerHTML=L.map(p=>{const net=p.stack-p.buy;return`<button class="p${p.out?' out':''}" data-p="${esc(p.id)}"${canW&&(run||p===my)?'':' disabled'}><span class="chip" data-i="${esc([...String(p.name)][0]?.toUpperCase())}" style="--c:${C[p.c][0]};--t:${C[p.c][1]}"></span><span><b>${esc(p.name)}${p===my?' (you)':''}</b>${S.last?(S.last.d===p.id?'<em class="d">Dealer</em>':'')+(S.last.s===p.id?'<em>Small blind</em>':'')+(S.last.b===p.id?'<em>Big blind</em>':''):''}<small>${p.out?'Left the table · ':p.u&&p!==my?'On their phone · ':''}In for ${f(p.buy)}</small></span><span><span class="n">${f(p.stack)}</span><small>${sg(net)}</small></span></button>`}).join('')||'<p class="soft">No players yet.</p>';
+  $('players').innerHTML=L.map(p=>{const net=p.stack-p.buy;return`<button class="p${p.out?' out':''}${H?.turn===p.id?' on':''}${H?.fold[p.id]?' gone':''}" data-p="${esc(p.id)}"${canW&&(run||p===my)?'':' disabled'}><span class="chip" data-i="${esc([...String(p.name)][0]?.toUpperCase())}" style="--c:${C[p.c][0]};--t:${C[p.c][1]}"></span><span><b>${esc(p.name)}${p===my?' (you)':''}</b>${S.last?(S.last.d===p.id?'<em class="d">Dealer</em>':'')+(S.last.s===p.id?'<em>Small blind</em>':'')+(S.last.b===p.id?'<em>Big blind</em>':''):''}<small>${p.out?'Left the table · ':H?.fold[p.id]?'Folded · ':H&&H.o.includes(p.id)&&!p.stack?'All in · ':H&&!H.done&&H.bet[p.id]?'Bet '+f(H.bet[p.id])+' · ':p.u&&p!==my?'On their phone · ':''}In for ${f(p.buy)}</small></span><span><span class="n">${f(p.stack)}</span><small>${sg(net)}</small></span></button>`}).join('')||'<p class="soft">No players yet.</p>';
   if(fid)[...$('players').children].find(b=>b.dataset.p===fid)?.focus();
   const miss=L.reduce((a,p)=>a+p.buy-p.stack,0)-pot, pays=pay(L);
   $('bal').textContent=miss?`The count is off by ${f(Math.abs(miss))}: ${miss>0?'chips are missing':'there are extra chips'}. Recount before paying.`:pot>0&&S.log.at(-1)?.k==='deal'?'Blinds are in for the next hand. Finished playing? Tap Undo last to hand them back first.':pot>0?'The pot is still live, so these will change.':pays.length?'If you stopped now:':'Everyone is even.';
   $('settle').innerHTML=pays.map(([a,b,v])=>`<li><span>${esc(a)} pays ${esc(b)}</span><span class="n">${esc(worth(v)||f(v))}</span></li>`).join('');
   const lg=[...S.log].reverse();
   $('log').innerHTML=(all?lg:lg.slice(0,6)).map(e=>`<li><span>${esc(say(e))}</span><span class="soft">${new Date(num(e.t)).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></li>`).join('')||'<li class="soft">No bets yet.</li>';
-  $('bMore').hidden=lg.length<7;$('bMore').textContent=all?'Show less':'Show everything';$('bUndo').hidden=!canW||!(run||my&&lg[0]?.p===my.id);$('bUndo').disabled=!lg.length;
+  $('bMore').hidden=lg.length<7;$('bMore').textContent=all?'Show less':'Show everything';$('bUndo').hidden=!run;$('bUndo').disabled=!lg.length;
   if($('dP').open)head();
+  tick();
 }
 function seatUI(my,run){
   $('join').hidden=!canW||!!my||skip===gid;$('me').hidden=!canW||!my;
@@ -330,18 +405,23 @@ function seatUI(my,run){
   $('seats').innerHTML=fr.map(p=>`<button type="button" data-s="${esc(p.id)}">${esc(p.name)}</button>`).join('');
   if(fs)[...$('seats').children].find(b=>b.dataset.s===fs)?.focus();
   if(!my)return;
-  const c=$('mChip'),l=S.last,o=owes(my);c.dataset.i=[...my.name][0]?.toUpperCase()||'';c.style.setProperty('--c',C[my.c][0]);c.style.setProperty('--t',C[my.c][1]);
+  const c=$('mChip'),l=S.last,H=S.H,turn=!!H&&H.turn===my.id;c.dataset.i=[...my.name][0]?.toUpperCase()||'';c.style.setProperty('--c',C[my.c][0]);c.style.setProperty('--t',C[my.c][1]);
   $('mName').textContent=my.name;$('mStack').textContent=f(my.stack);
-  $('mIn').textContent=lobby()?(run?'You’re the host. Start when everyone is in.':'You’re in. Waiting for the host to start.'):my.out?'Away from the table':[l?.d===my.id&&'Dealer',l?.s===my.id&&'Small blind',l?.b===my.id&&'Big blind',my.put?f(my.put)+' in this hand':worth(my.stack)||'Nothing in yet'].filter(Boolean).join(' · ');
-  $('mCall').hidden=o<=0;$('mCall').textContent=(o===my.stack?'All in, ':'Call ')+f(o);$('mBet').hidden=lobby();$('mBet').disabled=my.out||my.stack<=0;
+  $('mIn').textContent=lobby()?(run?'You’re the host. Start when everyone is in.':'You’re in. Waiting for the host to start.'):my.out?'Away from the table':[l?.d===my.id&&'Dealer',l?.s===my.id&&'Small blind',l?.b===my.id&&'Big blind',H?.fold[my.id]?'Folded':H&&H.o.includes(my.id)&&!my.stack?'All in':'',my.put?f(my.put)+' in this hand':worth(my.stack)||''].filter(Boolean).join(' · ');
+  $('me').classList.toggle('on',turn);$('mAct').hidden=!turn;$('mWait').hidden=turn||!H||lobby();
+  if(H)$('mWait').textContent=H.done?'Hand over.':!H.o.includes(my.id)?'You’re in from the next hand.':'Waiting for '+S.P[H.turn]?.name+'.';
+  if(turn)btns('m',my.id);$('mMore').hidden=locked(my.id);
 }
 let ft;
 function unflash(){clearTimeout(ft);const x=$('flash');try{x.hidePopover()}catch{}x.hidden=true}
 function flash(e){const x=$('flash');unflash();$('flashB').textContent=`Blinds doubled: ${f(e.sv)} and ${f(e.bv)}`;x.hidden=false;try{x.showPopover()}catch{}navigator.vibrate?.([200,100,200]);ft=setTimeout(unflash,3600)}
 $('flash').onclick=unflash;
+/* The same three buttons for a player's own panel and for the host's sheet. */
+function btns(k,id){const q=opts(S.H,id);$(k+'Call').textContent=q.call?(q.call===S.P[id].stack?'All in ':'Call ')+f(q.call):'Check';
+  $(k+'Bet').hidden=!q.can;$(k+'Bet').textContent=q.min===q.max?(q.max===q.all?'All in ':'Raise to ')+f(q.max):S.H.cur?'Raise':'Bet'}
 function head(){const p=S.P[cur];if(!p){$('dP').close();return}
   $('pName').textContent=p.name;$('pHas').textContent=f(p.stack)+' chips'+(worth(p.stack)?' · '+worth(p.stack):'');
-  $('aBet').hidden=lobby();$('aBet').disabled=p.out||p.stack<=0;$('aOut').textContent=p.out?'Back to the table':'Leave table';const o=owes(p),run=isHost()&&canW;$('aUp').hidden=!run||S.L[0]===p;$('aHost').hidden=!run||!p.u||p.u===me;$('aCall').hidden=o<=0;$('aCall').textContent='Call '+f(o);$('aDel').hidden=p.played||!run;$('aFree').hidden=!run||!p.u||p.u===me}
+  const lk=locked(cur),tn=S.H?.turn===cur&&isHost()&&canW;$('aTurn').hidden=!tn;if(tn)btns('a',cur);$('aChips').hidden=lk;$('aBusy').hidden=!lk||tn;$('aOut').hidden=lk;$('aSet').hidden=!isHost();$('aOut').textContent=p.out?'Back to the table':'Leave table';const run=isHost()&&canW;$('aUp').hidden=!run||S.L[0]===p;$('aHost').hidden=!run||!p.u||p.u===me;$('aDel').hidden=p.played||!run;$('aFree').hidden=!run||!p.u||p.u===me}
 const perr=m=>{$('pErr').textContent=m||'';$('pErr').hidden=!m};
 const amt=min=>{const v=$('amt').value,n=+v;if(v===''||!Number.isInteger(n)||n<min){perr('Enter a whole number of chips.');return null}perr();return n};
 /* Blocks a double tap from saving twice. */
@@ -393,7 +473,7 @@ $('fSetup').addEventListener('submit',once(async()=>{
     const A='BCDFGHJKLMNPQRSTVWXZ';let code;do{code=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('')}while(byCode(code));
     const g=db.collection('games').doc(code),c=db.collection('games/'+g.id+'/ev'),r=c.doc(),t=Date.now();
     await Promise.all([r.set({k:'join',t,name,c:0}),c.doc().set({k:'buy',t,p:r.id,n,s:1}),c.doc('seat-'+r.id).set({k:'seat',p:r.id,u:me,t})]);
-    const d={name:$('sName').value.trim()||'Poker night',at:t,code,host:me,on:false,chips:n,sb,bb,money:num($('sMoney').value),cur:$('sCur').value.trim()};
+    const d={name:$('sName').value.trim()||'Poker night',at:t,code,host:me,on:false,chips:n,sb,bb,tm:Math.floor(num($('sTime').value)),money:num($('sMoney').value),cur:$('sCur').value.trim()};
     await g.set(d);mem('name',name);if(!games.some(x=>x.id===g.id))games=[{...d,id:g.id},...games];
     $('fSetup').reset();enter(g.id);
   }catch(e){fail(e)}
@@ -414,13 +494,12 @@ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog
 
 $('players').onclick=e=>{const b=e.target.closest('[data-p]');if(b&&canW)sheet(b.dataset.p)};
 const sheet=id=>{cur=id;perr();$('amt').value='';
-  const u=num(game().bb)||Math.max(1,Math.round(num(game().chips)/40));
-  $('quick').innerHTML=[u,u*2,u*4].map(v=>`<button type="button" data-q="${v}">+${f(v)}</button>`).join('')+'<button type="button" data-q="all">All in</button>';
+  const u=Math.max(1,num(game().chips));
+  $('quick').innerHTML=[Math.ceil(u/2),u,u*2].map(v=>`<button type="button" data-q="${v}">${f(v)}</button>`).join('');
   head();$('dP').showModal()};
-$('quick').onclick=e=>{const q=e.target.dataset.q;if(!q)return;perr();$('amt').value=q==='all'?S.P[cur].stack:num($('amt').value)+ +q};
-$('aBet').onclick=once(async()=>{const n=amt(1),p=S.P[cur];if(n===null)return;if(n>p.stack){perr(`${p.name} only has ${f(p.stack)}.`);return}if(await put({k:'bet',p:cur,n})){$('dP').close();toast(`${p.name} bet ${f(n)}`)}});
-$('aBuy').onclick=once(async()=>{const n=amt(1),p=S.P[cur];if(n===null)return;if(await put({k:'buy',p:cur,n})){$('dP').close();toast(`${p.name} bought in for ${f(n)}`)}});
-$('aSet').onclick=once(async()=>{const n=amt(0),p=S.P[cur];if(n===null)return;if(n===p.stack||await put({k:'adj',p:cur,n:n-p.stack})){$('dP').close();toast(`${p.name} now has ${f(n)}`)}});
+$('quick').onclick=e=>{const q=e.target.dataset.q;if(q){perr();$('amt').value=q}};
+$('aBuy').onclick=once(async()=>{const n=amt(1),p=S.P[cur];if(n===null)return;if(locked(cur)){head();return}if(await put({k:'buy',p:cur,n})){$('dP').close();toast(`${p.name} bought in for ${f(n)}`)}});
+$('aSet').onclick=once(async()=>{const n=amt(0),p=S.P[cur];if(n===null)return;if(locked(cur)){head();return}if(n===p.stack||await put({k:'adj',p:cur,n:n-p.stack})){$('dP').close();toast(`${p.name} now has ${f(n)}`)}});
 $('aOut').onclick=once(async()=>{const p=S.P[cur];try{if(p.out)await evc().doc('out-'+cur).delete();else await evc().doc('out-'+cur).set({k:'out',p:cur,t:now()});$('dP').close()}catch(e){fail(e)}});
 $('aDel').onclick=once(async()=>{const id=cur,x=evs.filter(e=>e.id===id||e.p===id);try{$('dP').close();await Promise.all(x.map(e=>evc().doc(e.id).delete()))}catch(e){fail(e)}});
 const ask=(id)=>{ren=id;$('nH').textContent=id?'Rename player':'Add player';$('nName').value=id?S.P[id].name:'';$('nCL').hidden=!!id;$('nChips').value=game().chips;$('dN').showModal();$('nName').focus()};
@@ -428,34 +507,83 @@ $('aRen').onclick=()=>{$('dP').close();ask(cur)};$('bAdd').onclick=()=>ask(null)
 $('fName').addEventListener('submit',once(async()=>{const name=$('nName').value.trim(),n=Math.floor(num($('nChips').value));if(!name)return;
   try{if(ren)await evc().doc(ren).update({name});else{const r=evc().doc(),t=now();await r.set({k:'join',t,name,c:S.L.length});if(n>0)await evc().doc().set({k:'buy',t,p:r.id,n,s:1})}$('dN').close()}catch(e){fail(e)}}));
 
-let wPot=0,wId='';
-const wb=()=>[...$('wList').querySelectorAll('[type=checkbox]')],wa=b=>b.closest('.w1').querySelector('[type=number]');
-const left=()=>{const on=wb().filter(b=>b.checked),s=on.reduce((a,b)=>a+num(wa(b).value),0),bad=on.some(b=>!Number.isInteger(+wa(b).value)||+wa(b).value<0),l=wPot-s;
-  $('wLeft').textContent=!on.length?'Pick more than one to split it.':bad?'Use whole chips.':l<0?`That's ${f(-l)} more than the pot.`:l?`${f(l)} stays in the pot, for a side pot.`:'Pays out the whole pot.';$('bGive').disabled=!on.length||bad||l<0||s<=0};
-$('bBl').onclick=()=>{const g=game(),at=nextDealer(S,g);$('bSb').value=num(g.sb);$('bBb').value=num(g.bb);$('bBomb').checked=!g.nb;$('bErr').hidden=true;
+/* ---- acting, in turn ---- */
+const online=()=>!window.rooms||rooms.live();
+async function act(id,c){const H=S?.H;if(!H||H.turn!==id||!canW)return false;
+  if(!online()){toast('Not connected, so that can’t be played yet.');return false}
+  const code=H.o.indexOf(id)+c+'@'+Math.max(0,Math.floor((now()-num(S.last.t))/1000));
+  return put({k:'acts',h:S.deals,a:[...H.acts,code]},'acts-'+S.deals)}
+const go=(k,who)=>{
+  $(k+'Fold').onclick=once(async()=>{if(await act(who(),'f'))$('dP').close()});
+  $(k+'Call').onclick=once(async()=>{if(await act(who(),'c'))$('dP').close()});
+  $(k+'Bet').onclick=once(async()=>{const id=who(),q=S.H&&S.H.turn===id&&opts(S.H,id);if(!q||!q.can)return;if(q.min===q.max){if(await act(id,'r'+q.max))$('dP').close()}else{$('dP').close();raise(id)}})};
+go('m',()=>mine()?.id);go('a',()=>cur);
+let rFor=null;
+const rSet=v=>{const q=opts(S.H,rFor);v=Math.max(q.min,Math.min(q.max,Math.round(v)));$('rAmt').value=$('rS').value=v;rLab()};
+const rLab=()=>{const q=opts(S.H,rFor),v=+$('rAmt').value,ok=Number.isInteger(v)&&v>=q.min&&v<=q.max;$('bR').disabled=!ok;$('rErr').hidden=ok;
+  $('rErr').textContent=v>q.max?(q.max<q.all?'Pot limit: the most is ':'The most you have is ')+f(q.max)+'.':'The least is '+f(q.min)+'.';
+  $('bR').textContent=ok?(v===q.all?'All in for ':S.H.cur?'Raise to ':'Bet ')+f(v):'Pick a valid amount'};
+function raise(id){rFor=id;const H=S.H,q=opts(H,id),pot=H.cur+H.pot+Math.max(0,H.cur-H.bet[id]),half=H.cur+(H.pot+Math.max(0,H.cur-H.bet[id]))/2;
+  $('rH').textContent=(H.cur?'Raise':'Bet')+(mine()?.id===id?'':' for '+S.P[id].name);$('rHint').textContent=`${f(q.min)} to ${f(q.max)}${H.pl?' · pot limit':''}`;
+  for(const e of[$('rAmt'),$('rS')]){e.min=q.min;e.max=q.max}
+  $('rQ').innerHTML=[['Min',q.min],['½ pot',half],['Pot',pot],[q.max===q.all?'All in':'Max',q.max]].map(([t,v])=>`<button type="button" data-v="${v}">${t}</button>`).join('');rSet(q.min);$('dR').showModal()}
+$('rQ').onclick=e=>{const v=e.target.dataset.v;if(v)rSet(+v)};
+$('rS').addEventListener('input',()=>{$('rAmt').value=$('rS').value;rLab()});$('rAmt').addEventListener('input',()=>{$('rS').value=$('rAmt').value;rLab()});
+$('fR').addEventListener('submit',once(async()=>{const v=+$('rAmt').value;if(!$('bR').disabled&&S.H?.turn===rFor&&await act(rFor,'r'+v))$('dR').close()}));
+/* ---- the clock. Each phone times the turn itself, and the host's phone steps in if the player's is asleep. ---- */
+let tk='',t0=0,woke=Date.now(),beat=Date.now(),fired=false;
+addEventListener('visibilitychange',()=>{woke=Date.now()});addEventListener('relay',()=>{woke=Date.now()});
+function tick(){
+  const t=Date.now(),g=game(),H=S?.H,gapMs=t-beat;beat=t;
+  if(!g||!H||!evOk||lobby()){$('clock').hidden=true;$('mBar').hidden=true;tk='';return}
+  const key=[gid,S.deals,H.acts.length,H.done].join();
+  if(key!==tk){tk=key;t0=t;fired=false;if(H.turn&&H.turn===mine()?.id)navigator.vibrate?.(150)}
+  if(g.pz)t0+=gapMs;
+  const lim=num(g.tm??30),n=H.turn&&S.P[H.turn].name,bd=S.last.bomb?'s':'';
+  $('clock').hidden=false;$('bPause').textContent=g.pz?'Resume':'Pause';$('bPause').hidden=!(isHost()&&canW)||!lim&&!g.pz;
+  $('turnT').textContent=H.done==='fold'?`${S.P[liveIn(H)[0]].name} wins ${f(S.pot)}`:H.done?(H.street<3?'All in. Deal the rest of the board'+bd+'. ':'Showdown. ')+(isHost()?'Pick the winner'+bd+'.':'The host picks the winner'+bd+'.'):(H.fresh?`Deal the ${STREETS[H.street].toLowerCase()}${bd?' on both boards':''}. `:'')+n+(H.fresh?' acts first':'’s turn');
+  /* Extra time to deal the cards: 20 s for a new hand, 8 s for each new street. */
+  const tot=lim+(H.acts.length?H.fresh?8:0:20),rest=Math.max(0,tot-(t-t0)/1000),on=!H.done&&lim>0;
+  $('ckS').hidden=!on;$('ckB').parentNode.hidden=!on;$('mBar').hidden=!on||H.turn!==mine()?.id;
+  if(on){$('ckS').textContent=g.pz?'Paused':Math.ceil(rest);$('ckS').classList.toggle('low',rest<=10);$('ckB').style.width=$('mB').style.width=rest/tot*100+'%'}
+  if(fired||g.pz||!canW||document.hidden||t-woke<4000||!online()||busy)return;
+  const my=mine(),late=isHost()?1.5:my?6+1.5*S.L.indexOf(my):1e9,over=(t-t0)/1000-tot;
+  if(on&&rest<=0&&(H.turn===my?.id||over>=late)){fired=true;const id=H.turn;act(id,opts(H,id).call?'f':'c').then(k=>k&&toast(S.P[id].name+' ran out of time'))}
+  else if(H.done==='fold'&&(t-t0)/1000>=(isHost()?2.5:late+4)){fired=true;award({[liveIn(H)[0]]:S.pot})}
+}
+setInterval(tick,250);
+$('bPause').onclick=once(async()=>{try{await db.doc('games/'+gid).update({pz:!game().pz})}catch(e){fail(e)}});
+/* ---- paying out ---- */
+async function award(w){
+  /* The record is named after the hand, so two people paying the same pot save one payout. */
+  const id='win-'+(S.hands+1),e={k:'win',w,t:now()},T=tally([...evs.filter(x=>x.id!==id),{...e,id}]),g=game();
+  if(!await put(e,id))return false;
+  const who=Object.keys(w).map(i=>T.P[i]?.name).join(' and ')+(Object.keys(w).length>1?' split the pot':' wins the pot');
+  const h=T.pot===0?await deal(T,g):null;if(!h?.bomb)toast(h?`${who}. ${T.P[h.d].name} deals next.`:who);return true}
+let secs=[],wKey='';
+const gains=()=>{const w={},ring=S.H?[...S.H.o.slice(1),S.H.o[0]]:S.L.map(p=>p.id);
+  for(const x of secs){const W=ring.filter(i=>x.win.has(i));if(!W.length)continue;const q=Math.floor(x.n/W.length);let o=x.n-q*W.length;for(const i of W)w[i]=(w[i]||0)+q+(o-->0?1:0)}return w};
+const wShow=()=>{$('wList').innerHTML=secs.map((x,k)=>`<div class="sec"><p>${esc(x.t)} · ${f(x.n)}</p><div class="row">${x.who.map(i=>`<button type="button" data-k="${k}" data-w="${esc(i)}" aria-pressed="${x.win.has(i)}"${x.who.length<2?' disabled':''}>${esc(S.P[i].name)}</button>`).join('')}</div></div>`).join('');
+  const w=gains(),all=secs.every(x=>x.win.size);$('wLeft').textContent=all?Object.entries(w).map(([i,v])=>S.P[i].name+' gets '+f(v)).join(', ')+'.':secs.length>1?'Pick a winner in each section. Tap two names for a tie.':'Tap two names for a tie.';$('bGive').disabled=!all};
+$('wList').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=secs[b.dataset.k].win,i=b.dataset.w;w.has(i)?w.delete(i):w.add(i);wShow();$('wList').querySelector(`[data-k="${b.dataset.k}"][data-w="${CSS.escape(i)}"]`)?.focus()};
+$('bBl').onclick=()=>{const g=game(),at=nextDealer(S,g);$('bSb').value=num(g.sb);$('bBb').value=num(g.bb);$('bBomb').checked=!g.nb;$('bTime').value=g.tm??30;$('bErr').hidden=true;
   $('bNext').innerHTML=S.L.filter(p=>!p.out).map(p=>`<option value="${esc(p.id)}"${S.L[at]===p?' selected':''}>${esc(p.name)}</option>`).join('');
-  $('bHint').textContent=S.pot>0||lobby()?'Changes start with the next hand. Use 0 and 0 to turn blinds off.':'Saving deals the next hand. Use 0 and 0 to turn blinds off.';$('dB').showModal()};
+  $('bHint').textContent=S.pot>0||lobby()?'Changes start with the next hand. Blinds of 0 and 0 turn betting off.':'Saving deals the next hand. Blinds of 0 and 0 turn betting off.';$('dB').showModal()};
 $('fBl').addEventListener('submit',once(async()=>{const sb=+$('bSb').value,bb=+$('bBb').value;
   if(bb<sb){$('bErr').textContent='The big blind should be at least the small blind.';$('bErr').hidden=false;return}
-  const o={sb,bb,nb:!$('bBomb').checked,nd:$('bNext').value,ndAt:S.deals},T=S,g={...game(),...o};
+  const o={sb,bb,tm:Math.floor(num($('bTime').value)),nb:!$('bBomb').checked,nd:$('bNext').value,ndAt:S.deals},T=S,g={...game(),...o};
   try{await db.doc('games/'+gid).update(o);$('dB').close();if(!lobby()&&T.pot<=0&&blinds(g)){const h=await deal(T,g);if(h)toast(say(h))}else toast(blinds(g)?`Blinds are ${f(sb)}/${f(bb)} from the next hand`:'Blinds are off')}catch(e){fail(e)}}));
 $('bWin').onclick=async()=>{
   if(lobby()){await once(async()=>{const T=S,g=game();try{await db.doc('games/'+gid).update({on:true});const h=await deal(T,g);toast(h?say(h):'Game on')}catch(e){fail(e)}})();return}
   if(S.pot<=0){await once(async()=>{const h=await deal(S,game());if(h)toast(say(h))})();return}
-  wPot=S.pot;wId='win-'+(S.hands+1);$('wP').textContent=f(wPot)+' in the pot';
-  $('wList').innerHTML=S.L.filter(p=>!p.out).map((p,i)=>`<div class="w1"><label for="wc${i}"><input type="checkbox" id="wc${i}" value="${esc(p.id)}">${esc(p.name)}</label><input type="number" id="wn${i}" inputmode="numeric" min="0" step="1" disabled aria-label="Chips for ${esc(p.name)}"></div>`).join('');left();$('dW').showModal()};
-$('wList').addEventListener('input',e=>{if(e.target.type==='checkbox'){const on=wb().filter(b=>b.checked),q=Math.floor(wPot/on.length);let o=wPot-q*on.length;wb().forEach(b=>{const a=wa(b);a.disabled=!b.checked;a.value=b.checked?q+(o-->0?1:0):''})}left()});
+  const H=S.H;if(H&&!H.done)return;if(H?.done==='fold'){await once(()=>award({[liveIn(H)[0]]:S.pot}))();return}
+  wKey=S.pot+','+S.hands+','+S.deals;$('wP').textContent=f(S.pot)+' in the pot';const P=H?sidePots(H):[{n:S.pot,who:S.L.map(p=>p.id)}],two=!!H&&!!S.last.bomb;
+  secs=P.flatMap((x,i)=>(two?[Math.ceil(x.n/2),Math.floor(x.n/2)]:[x.n]).map((n,b)=>({n,who:x.who,win:new Set(x.who.length<2?x.who:[]),t:(P.length>1?i?'Side pot'+(P.length>2?' '+i:''):'Main pot':two?'':'Pot')+(two?(P.length>1?', ':'')+(b?(P.length>1?'board 2':'Board 2'):P.length>1?'board 1':'Board 1'):'')}))).filter(x=>x.n>0);
+  $('wH').textContent=two?'Who won each board?':'Who won?';wShow();$('dW').showModal()};
 $('fWin').addEventListener('submit',once(async()=>{
-  /* The record is named after the hand, so two people paying the same pot save one payout. */
-  if(S.pot!==wPot||'win-'+(S.hands+1)!==wId){$('dW').close();toast('The pot just changed. Check it and pay out again.');return}
-  const w={};wb().filter(b=>b.checked).forEach(b=>{const v=+wa(b).value;if(v>0)w[b.value]=v});
-  const e={k:'win',w,t:now()},T=tally([...evs.filter(x=>x.id!==wId),{...e,id:wId}]),g=game();
-  if(await put(e,wId)){$('dW').close();const who=Object.keys(w).map(i=>T.P[i]?.name).join(' and ')+' took the pot';
-    /* Pot empty: the hand is over, so the button moves and the next blinds go in. */
-    const h=T.pot===0?await deal(T,g):null;toast(h?`${who}. ${T.P[h.d].name} deals next.`:who)}}));
-const call=async id=>{const p=S.P[id],n=owes(p);if(n>0&&await put({k:'bet',p:id,n})){$('dP').close();toast(`${p.name} put in ${f(n)}`)}};
-$('aCall').onclick=once(()=>call(cur));$('mCall').onclick=once(()=>call(mine().id));
-$('mBet').onclick=()=>{sheet(mine().id);$('amt').focus()};$('mMore').onclick=()=>sheet(mine().id);
+  if(S.pot+','+S.hands+','+S.deals!==wKey||$('bGive').disabled){$('dW').close();toast('The pot just changed. Open it again.');return}
+  if(await award(gains()))$('dW').close()}));
+$('mMore').onclick=()=>sheet(mine().id);
 /* A short lock on the seat, so two phones can't both take the same name. */
 async function sit(id){
   const r=evc().doc('seat-'+id),a=await r.acquire({holder:me,ttlMs:4000});
@@ -477,7 +605,11 @@ $('bWatch').onclick=()=>{skip=gid;try{localStorage.setItem('chips-skip',gid)}cat
 const free=id=>evc().doc('seat-'+id).delete();
 $('mSwitch').onclick=once(async()=>{skip=null;try{await free(mine().id)}catch(x){fail(x)}});
 $('aFree').onclick=once(async()=>{try{await free(cur);$('dP').close();toast('Seat is free to pick again')}catch(x){fail(x)}});
-$('bUndo').onclick=once(async()=>{const e=S.log.at(-1);if(!e)return;const m=say(e);try{await evc().doc(e.id).delete();toast('Undone: '+m)}catch(x){fail(x)}});
+/* Undoing mid-hand also pauses the clock, so nothing moves on until the host resumes. */
+$('bUndo').onclick=once(async()=>{const e=S.log.at(-1);if(!e||!isHost())return;const m=say(e);try{
+  if((e.k==='act'||e.k==='win')&&!game().pz)await db.doc('games/'+gid).update({pz:true});
+  if(e.k==='act'){const a=S.H.acts.slice(0,-1),id='acts-'+S.deals;if(a.length)await put({k:'acts',h:S.deals,a},id);else await evc().doc(id).delete()}
+  else await evc().doc(e.id).delete();toast('Undone: '+m)}catch(x){fail(x)}});
 $('bMore').onclick=()=>{all=!all;render()};
 $('bCopy').onclick=async()=>{const g=game(),t=[g.name+', '+day(g.at),...[...S.L].sort((a,b)=>b.stack-b.buy-a.stack+a.buy).map(p=>{const v=p.stack-p.buy;return`${p.name}: ${f(p.stack)} (${sg(v)})`}),'',...pay(S.L).map(([a,b,v])=>`${a} pays ${b} ${worth(v)||f(v)+' chips'}`)].join('\n');
   try{await navigator.clipboard.writeText(t);toast('Results copied')}catch{toast("Couldn't copy here. Take a screenshot instead.")}};
