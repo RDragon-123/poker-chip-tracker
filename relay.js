@@ -1,7 +1,7 @@
 /* Shared storage for poker rooms, with no server and no accounts.
    Every phone keeps the whole room. Changes travel over several public relays at once, and each
    record carries a version, so phones that were offline merge cleanly when they come back. */
-import { schnorr, utils } from './secp256k1.js';
+import { schnorr, utils } from 'https://cdn.jsdelivr.net/npm/@noble/secp256k1@3.0.0/index.js';
 const RELAYS = window.RELAYS || ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://offchain.pub', 'wss://nostr.mom'];
 const KEY = 'chips-r-';
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
