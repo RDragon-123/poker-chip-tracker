@@ -1,18 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connection check</title>
 <style>body{margin:0;padding:24px;background:#6b1024;color:#fff3e4;font:17px/1.6 system-ui,sans-serif}li{margin:10px 0;overflow-wrap:anywhere}a{color:#ffcf4a}</style></head><body>
-<h1>Connection check</h1><p>Poker rooms work on this network if at least one line says "works".</p><ul id="l"></ul><p><a href="./">Back to the tracker</a></p>
-<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
-<script>window.mqtt||document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"><\/script>')</script>
-<script>
-const L=document.getElementById('l'),row=u=>{const e=document.createElement('li');e.textContent=u+': trying';L.append(e);return m=>e.textContent=u+': '+m};
-if(!window.mqtt)row('Messaging library')('did not load');else row('Messaging library')('loaded');
-for(const u of ['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']){
-  const say=row(u),t0=Date.now(),t='rd-poker-chips/check/'+Math.random().toString(36).slice(2);let done=false;
-  const x=mqtt.connect(u,{clientId:'chk-'+Math.random().toString(36).slice(2,12),reconnectPeriod:0,connectTimeout:12000});
-  x.on('connect',()=>{say('connected, testing');x.subscribe(t,()=>x.publish(t,'hi'))});
-  x.on('message',()=>{done=true;say('works ('+(Date.now()-t0)+' ms)');x.end()});
-  x.on('error',e=>done||say('failed, '+(e.message||'error')));x.on('close',()=>done||say('blocked or offline'));
+<h1>Connection check</h1><p>Poker rooms work on this network if at least one line says "works". Everyone in a room needs one in common.</p><ul id="l"></ul><p><a href="./">Back to the tracker</a></p>
+<script type="module" src="relay.js?v=3"></script>
+<script type="module">
+const L=document.getElementById('l'),tag='rdpc-check-'+Math.random().toString(36).slice(2);
+for(const u of rooms.relays){
+  const li=document.createElement('li'),say=m=>li.textContent=u.replace('wss://','')+': '+m,t0=Date.now();L.append(li);say('trying');
+  const got={};let why='';const w=new WebSocket(u);
+  w.onopen=async()=>{say('connected, testing');w.send(JSON.stringify(['REQ','x',{kinds:[30078,25078],'#t':[tag]}]));
+    w.send(JSON.stringify(['EVENT',await rooms.event(25078,[['t',tag]],'live')]));w.send(JSON.stringify(['EVENT',await rooms.event(30078,[['d',tag],['t',tag]],'stored')]))};
+  w.onmessage=e=>{const m=JSON.parse(e.data);if(m[0]==='EVENT')got[m[2].content]=1;if(m[0]==='OK'&&!m[2])why=m[3];if(got.live&&got.stored){say('works ('+(Date.now()-t0)+' ms)');w.close()}};
+  w.onclose=()=>{if(!(got.live&&got.stored))say('blocked or offline')};
+  setTimeout(()=>{if(!(got.live&&got.stored)){say((got.live?'live only':got.stored?'storage only':'no answer')+(why?' ('+why+')':''))}},12000);
 }
-try{const s=row('wss://echo.websocket.org'),w=new WebSocket('wss://echo.websocket.org');w.onopen=()=>s('opens');w.onerror=()=>s('blocked')}catch{}
 </script></body></html>
